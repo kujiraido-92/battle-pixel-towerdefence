@@ -1,0 +1,2884 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12x12 ピクセル・タワーディフェンス</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+    }
+    .pixel-font {
+      font-family: 'DotGothic16', monospace;
+    }
+    .pixel-panel {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #334155;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .pixel-btn {
+      transition: transform 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    }
+    .pixel-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    }
+    .rarity-common { border-color: #94a3b8; }
+    .rarity-uncommon { border-color: #4ade80; }
+    .rarity-rare { border-color: #38bdf8; }
+    .rarity-epic { border-color: #c084fc; }
+    .rarity-legendary { border-color: #fbbf24; box-shadow: 0 0 12px rgba(251, 191, 36, 0.28); }
+    .rarity-mythic { border-color: #f43f5e; box-shadow: 0 0 16px rgba(244, 63, 94, 0.42); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+  <!-- ==================== ホーム画面 ==================== -->
+  <div id="screen-home" class="flex-1 flex flex-col max-w-5xl w-full mx-auto p-3 sm:p-5 gap-4">
+    <!-- ヘッダー -->
+    <header class="pixel-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 flex items-center justify-center text-2xl shadow-lg">🏰</div>
+        <div>
+          <h1 class="pixel-font text-lg sm:text-2xl font-bold tracking-wider text-amber-300">12×12 ピクセル・タワーディフェンス</h1>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mt-0.5">
+            <span id="home-record-text">戦績: 0勝 0敗 (勝率 50%)</span>
+            <button id="btn-reset-record" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-slate-600 transition">🔄 リセット</button>
+            <span>｜</span>
+            <span id="home-tier-badge" class="text-sky-400 font-semibold">AI帯: エキスパート</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 通貨＆メニュー -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-slate-950/90 border border-amber-500/40 px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-sm font-bold text-amber-300">
+          <span>🪙</span><span id="home-coins">500</span>
+        </div>
+        <div class="bg-slate-950/90 border border-cyan-500/40 px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-sm font-bold text-cyan-300">
+          <span>💎</span><span id="home-gems">30</span>
+        </div>
+        <button id="btn-open-exchange" class="pixel-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl">💱 両替所</button>
+        <button id="btn-open-boxes" class="pixel-btn bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-3 py-2 rounded-xl">🎁 ボックス</button>
+        <button id="btn-open-rewards" class="pixel-btn bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-2 rounded-xl">🏆 報酬</button>
+      </div>
+    </header>
+
+    <!-- 出撃ボタンエリア -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <button id="btn-start-online" class="pixel-btn bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white rounded-2xl p-4 flex items-center justify-between border border-sky-400/40">
+        <div class="text-left">
+          <div class="pixel-font text-base sm:text-lg font-bold">🌐 オンライン対戦に出撃</div>
+          <div class="text-[11px] text-sky-100/80">20秒待機で対戦相手が見つからない場合AI戦へ自動切替</div>
+        </div>
+        <span class="text-2xl">⚔️</span>
+      </button>
+      <button id="btn-start-ai" class="pixel-btn bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white rounded-2xl p-4 flex items-center justify-between border border-rose-400/40">
+        <div class="text-left">
+          <div class="pixel-font text-base sm:text-lg font-bold">🤖 AIとすぐ対戦</div>
+          <div class="text-[11px] text-rose-100/80">現在の勝率帯に応じたAIデッキと即座にバトル開始</div>
+        </div>
+        <span class="text-2xl">🔥</span>
+      </button>
+    </section>
+
+    <!-- 現在のバトルデッキ（5枠） -->
+    <section class="pixel-panel rounded-2xl p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="pixel-font text-base sm:text-lg font-bold text-emerald-300">🛡️ バトルデッキ（5枠・重複不可）</h2>
+          <span class="text-[11px] text-slate-400">※カードタップで詳細＆枠選択</span>
+        </div>
+        <button id="btn-open-presets" class="pixel-btn bg-slate-700 hover:bg-slate-600 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-xl border border-amber-400/30">✨ おすすめセット</button>
+      </div>
+      <div id="deck-slots-container" class="grid grid-cols-5 gap-2 sm:gap-3"></div>
+    </section>
+
+    <!-- タワー建設書図鑑 -->
+    <section class="pixel-panel rounded-2xl p-4 flex-1 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="pixel-font text-base sm:text-lg font-bold text-sky-300">📘 タワー建設書一覧（コモン→神話順）</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filter-genre" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200">
+            <option value="all">全ジャンル</option>
+            <option value="firepower">🔥 火力系</option>
+            <option value="jammer">💀 妨害系</option>
+            <option value="defense">🛡️ 防御系</option>
+            <option value="support">✨ サポート系</option>
+            <option value="growth">🌱 育成系</option>
+          </select>
+          <select id="filter-rarity" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200">
+            <option value="all">全レアリティ</option>
+            <option value="common">コモン</option>
+            <option value="uncommon">アンコモン</option>
+            <option value="rare">レア</option>
+            <option value="epic">エピック</option>
+            <option value="legendary">レジェンダリー</option>
+            <option value="mythic">神話</option>
+          </select>
+          <input id="filter-search" type="text" placeholder="名前で検索..." class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 w-32 sm:w-40" />
+        </div>
+      </div>
+      <div id="tower-catalog-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5"></div>
+    </section>
+  </div>
+
+  <!-- ==================== バトル画面 ==================== -->
+  <div id="screen-battle" class="hidden flex-1 flex flex-col max-w-4xl w-full mx-auto p-2 sm:p-4 gap-2">
+    <!-- バトル上部ステータス -->
+    <div class="pixel-panel rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2">
+      <!-- 相手情報 -->
+      <div class="flex items-center gap-2">
+        <div class="bg-rose-950/80 border border-rose-500/40 px-2.5 py-1 rounded-xl">
+          <div class="text-[10px] text-rose-300 font-bold" id="battle-opp-name">🤖 AI対戦相手</div>
+          <div class="text-xs font-extrabold text-white flex items-center gap-2">
+            <span>❤️ <span id="battle-opp-hp">3</span></span>
+            <span class="text-amber-300">💰 <span id="battle-opp-gd">100</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中央ウェーブ＆BGM -->
+      <div class="flex flex-col items-center">
+        <div class="pixel-font text-sm sm:text-base font-bold text-amber-300" id="battle-wave-text">WAVE 1</div>
+        <div class="text-[10px] text-slate-400" id="battle-timer-text">次のウェーブまで 25s</div>
+      </div>
+
+      <!-- 自分情報＆降参 -->
+      <div class="flex items-center gap-2">
+        <div class="bg-sky-950/80 border border-sky-500/40 px-2.5 py-1 rounded-xl text-right">
+          <div class="text-[10px] text-sky-300 font-bold">自分 (PLAYER)</div>
+          <div class="text-xs font-extrabold text-white flex items-center gap-2">
+            <span>❤️ <span id="battle-player-hp">3</span></span>
+            <span class="text-amber-300">💰 <span id="battle-player-gd">100</span></span>
+          </div>
+        </div>
+        <button id="btn-surrender" class="pixel-btn bg-slate-800 hover:bg-rose-900 text-slate-300 hover:text-white text-[11px] font-bold px-2.5 py-2 rounded-xl border border-slate-600">降参</button>
+      </div>
+    </div>
+
+    <!-- 盤面キャンバスコンテナ -->
+    <div class="relative w-full aspect-square max-w-[540px] mx-auto pixel-panel rounded-2xl overflow-hidden p-1.5">
+      <canvas id="battle-canvas" class="w-full h-full rounded-xl cursor-pointer touch-none"></canvas>
+    </div>
+
+    <!-- 選択中タワー効果インスペクター -->
+    <div id="battle-inspector" class="pixel-panel rounded-xl px-3 py-2 text-xs text-slate-200 flex items-center justify-between gap-2 min-h-[44px]">
+      <span class="text-slate-400">💡 盤面のタワー（自分・相手）をタップすると効果とステータスを確認できます。同じタワー同士をドラッグで合成LvUP！</span>
+    </div>
+
+    <!-- 下部アクションバー（召喚＆特殊スキル） -->
+    <div class="pixel-panel rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- 自分のデッキアイコン表示 -->
+      <div id="battle-deck-preview" class="flex items-center gap-1.5"></div>
+
+      <!-- 特殊ボタン（所持時のみ表示）＆ランダム召喚ボタン -->
+      <div class="flex items-center gap-2 ml-auto">
+        <button id="btn-skill-digest" class="hidden pixel-btn bg-lime-600 hover:bg-lime-500 text-white text-xs font-bold px-3 py-2.5 rounded-xl">🍽️ 消化切替</button>
+        <button id="btn-skill-friction" class="hidden pixel-btn bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold px-3 py-2.5 rounded-xl">⚡ 摩擦放出</button>
+        <button id="btn-summon-tower" class="pixel-btn bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-1.5">
+          <span>🎲 タワー召喚</span>
+          <span class="bg-slate-950/20 px-2 py-0.5 rounded-lg" id="battle-summon-cost">10 GD</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：オンラインマッチング待機 ==================== -->
+  <div id="modal-matchmaking" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 pixel-panel rounded-2xl max-w-sm w-full p-6 flex flex-col items-center text-center gap-4">
+      <div class="text-4xl animate-bounce">🌐</div>
+      <h3 class="pixel-font text-lg font-bold text-sky-300">対戦相手をマッチング中...</h3>
+      <p class="text-xs text-slate-300">プレイヤーを検索しています。<span id="matchmaking-countdown" class="text-amber-300 font-bold text-base">20</span> 秒後に見つからない場合はAI対戦へ切り替わります。</p>
+      <div class="flex gap-2 w-full">
+        <button id="btn-match-now-ai" class="flex-1 pixel-btn bg-amber-500 text-slate-950 font-bold text-xs py-2.5 rounded-xl">今すぐAIと対戦</button>
+        <button id="btn-cancel-matchmaking" class="flex-1 pixel-btn bg-slate-700 text-slate-200 font-bold text-xs py-2.5 rounded-xl">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：タワー詳細＆枠選択編成 ==================== -->
+  <div id="modal-tower-detail" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 pixel-panel rounded-2xl max-w-md w-full p-5 flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="detail-icon" class="w-14 h-14 rounded-xl bg-slate-800 border-2 border-slate-600 flex items-center justify-center overflow-hidden"></div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="detail-rarity-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-200">コモン</span>
+              <span id="detail-genre-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-sky-300">火力系</span>
+            </div>
+            <h3 id="detail-name" class="pixel-font text-lg font-bold text-white mt-1">タワー名</h3>
+            <div id="detail-level-text" class="text-xs text-amber-300 font-bold">建設書 Lv.1 (所持枚数: 1枚)</div>
+          </div>
+        </div>
+        <button id="btn-close-detail" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 bg-slate-950/70 p-3 rounded-xl border border-slate-800 text-xs">
+        <div><span class="text-slate-400">攻撃力 (DMG):</span> <span id="detail-dmg" class="font-bold text-rose-300">20</span></div>
+        <div><span class="text-slate-400">攻撃間隔 (CD):</span> <span id="detail-cd" class="font-bold text-sky-300">1.0s</span></div>
+      </div>
+
+      <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800 flex flex-col gap-1.5">
+        <div class="text-[11px] font-bold text-emerald-300">【固有効果】</div>
+        <p id="detail-desc" class="text-xs text-slate-200 leading-relaxed"></p>
+        <div class="text-[11px] text-amber-300/90 mt-1" id="detail-lv-bonus"></div>
+      </div>
+
+      <!-- デッキ枠（1〜5枠）選択エリア -->
+      <div id="detail-slot-selector" class="hidden bg-slate-950/90 p-3 rounded-xl border border-sky-500/40 flex flex-col gap-2">
+        <div class="text-xs font-bold text-sky-300">どのデッキ枠（1〜5枠目）に入れますか？</div>
+        <div id="detail-slot-buttons" class="grid grid-cols-5 gap-1.5"></div>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="btn-detail-levelup" class="flex-1 pixel-btn bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs py-2.5 rounded-xl">⬆️ レベルアップ (100🪙)</button>
+        <button id="btn-detail-equip" class="flex-1 pixel-btn bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs py-2.5 rounded-xl">🛡️ デッキに入れる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：ボックスショップ（ダイヤ専用） ==================== -->
+  <div id="modal-boxes" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 pixel-panel rounded-2xl max-w-2xl w-full p-5 flex flex-col gap-4 max-h-[88vh]">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="pixel-font text-lg font-bold text-purple-300">🎁 ボックスショップ（ダイヤ💎専用）</h3>
+          <p class="text-[11px] text-slate-400">神話ボックスは各1個確定！レジェンダリー1個・3個確定ボックスも完備</p>
+        </div>
+        <button id="btn-close-boxes" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div id="box-shop-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：両替所（10コイン ⇄ 1ダイヤ平等レート） ==================== -->
+  <div id="modal-exchange" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 pixel-panel rounded-2xl max-w-md w-full p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="pixel-font text-lg font-bold text-emerald-300">💱 平等両替所（10🪙 ⇄ 1💎）</h3>
+        <button id="btn-close-exchange" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-300">コインとダイヤをいつでも等価レート（10コイン＝1ダイヤ）で相互両替できます。</p>
+      <div class="grid grid-cols-1 gap-2 text-xs">
+        <button onclick="exchangeCurrency('coin_to_gem', 100, 10)" class="pixel-btn bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 p-3 rounded-xl flex justify-between items-center font-bold">
+          <span>🪙 100 コイン → 💎 10 ダイヤ</span><span class="text-cyan-300">両替する</span>
+        </button>
+        <button onclick="exchangeCurrency('coin_to_gem', 500, 50)" class="pixel-btn bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 p-3 rounded-xl flex justify-between items-center font-bold">
+          <span>🪙 500 コイン → 💎 50 ダイヤ</span><span class="text-cyan-300">両替する</span>
+        </button>
+        <button onclick="exchangeCurrency('gem_to_coin', 10, 100)" class="pixel-btn bg-slate-800 hover:bg-slate-700 border border-amber-500/40 p-3 rounded-xl flex justify-between items-center font-bold">
+          <span>💎 10 ダイヤ → 🪙 100 コイン</span><span class="text-amber-300">両替する</span>
+        </button>
+        <button onclick="exchangeCurrency('gem_to_coin', 50, 500)" class="pixel-btn bg-slate-800 hover:bg-slate-700 border border-amber-500/40 p-3 rounded-xl flex justify-between items-center font-bold">
+          <span>💎 50 ダイヤ → 🪙 500 コイン</span><span class="text-amber-300">両替する</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：報酬・実績 ==================== -->
+  <div id="modal-rewards" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 pixel-panel rounded-2xl max-w-lg w-full p-5 flex flex-col gap-4 max-h-[85vh]">
+      <div class="flex items-center justify-between">
+        <h3 class="pixel-font text-lg font-bold text-amber-300">🏆 戦績＆図鑑達成報酬</h3>
+        <button id="btn-close-rewards" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div id="rewards-list" class="flex flex-col gap-2 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：おすすめセット ==================== -->
+  <div id="modal-presets" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 pixel-panel rounded-2xl max-w-lg w-full p-5 flex flex-col gap-4 max-h-[85vh]">
+      <div class="flex items-center justify-between">
+        <h3 class="pixel-font text-lg font-bold text-amber-300">✨ おすすめデッキセット（1セット各1個）</h3>
+        <button id="btn-close-presets" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div id="presets-list" class="flex flex-col gap-2.5 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：戦績リセット確認 ==================== -->
+  <div id="modal-reset-confirm" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 pixel-panel rounded-2xl max-w-sm w-full p-5 flex flex-col items-center text-center gap-4">
+      <h3 class="pixel-font text-lg font-bold text-amber-300">🔄 戦績・勝率のリセット</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">勝利数・敗北数を0に戻し、勝率を初期状態の <span class="text-sky-300 font-bold">50%</span> にリセットしますか？（所持タワー・コイン・ダイヤはそのまま残ります）</p>
+      <div class="flex gap-2 w-full">
+        <button id="btn-confirm-reset-yes" class="flex-1 pixel-btn bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs py-2.5 rounded-xl">リセットする</button>
+        <button id="btn-confirm-reset-no" class="flex-1 pixel-btn bg-slate-700 text-slate-200 font-bold text-xs py-2.5 rounded-xl">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：バトル勝敗リザルト ==================== -->
+  <div id="modal-battle-result" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 pixel-panel rounded-2xl max-w-sm w-full p-6 flex flex-col items-center text-center gap-4">
+      <div id="result-emoji" class="text-5xl">🏆</div>
+      <h3 id="result-title" class="pixel-font text-2xl font-bold text-amber-300">VICTORY!</h3>
+      <p id="result-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+      <button id="btn-result-home" class="w-full pixel-btn bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm py-3 rounded-xl">ホームへ戻る</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 定数・盤面レイアウト（上4×12相手陣、Row4相手通路、Row5-6空白、Row7自分通路、下4×12自分陣）
+    // =========================================================================
+    const ROWS = 12;
+    const COLS = 12;
+    const OPP_GRID_START = 0;
+    const OPP_GRID_END = 4;     // 0, 1, 2, 3
+    const OPP_LANE_ROW = 4;     // 相手通路
+    const BLANK_ROW_1 = 5;      // 中央空白1
+    const BLANK_ROW_2 = 6;      // 中央空白2
+    const PLAYER_LANE_ROW = 7;  // 自分通路
+    const PLAYER_GRID_START = 8;
+    const PLAYER_GRID_END = 12; // 8, 9, 10, 11
+
+    const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
+    const RARITY_META = {
+      common:    { label: 'コモン',       color: '#94a3b8', lvCostBase: 100 },
+      uncommon:  { label: 'アンコモン',   color: '#4ade80', lvCostBase: 160 },
+      rare:      { label: 'レア',         color: '#38bdf8', lvCostBase: 260 },
+      epic:      { label: 'エピック',     color: '#c084fc', lvCostBase: 420 },
+      legendary: { label: 'レジェンダリー', color: '#fbbf24', lvCostBase: 720 },
+      mythic:    { label: '神話',         color: '#f43f5e', lvCostBase: 1200 }
+    };
+    const GENRE_META = {
+      firepower: { label: '🔥 火力系', color: '#fb7185' },
+      jammer:    { label: '💀 妨害系', color: '#c084fc' },
+      defense:   { label: '🛡️ 防御系', color: '#38bdf8' },
+      support:   { label: '✨ サポート系', color: '#34d399' },
+      growth:    { label: '🌱 育成系', color: '#fbbf24' }
+    };
+
+    // =========================================================================
+    // 2. タワー定義（コモン上 → 神話下、固有グラフィック＆特殊能力完備）
+    // =========================================================================
+    function makeTower(id, name, shortName, rarity, genre, bg, fg, cd, dmg, desc, lvBonusText, statFn) {
+      return {
+        id, name, shortName, rarity, genre, bg, fg, cd, dmg, desc, lvBonusText,
+        getStats(mergeLv = 1, bookLv = 1) {
+          const mult = (1 + (mergeLv - 1) * 0.45) * (1 + (bookLv - 1) * 0.25);
+          const effDmg = dmg > 0 ? Math.round(dmg * mult) : 0;
+          const effCd = cd > 0 ? Math.max(0.15, +(cd * Math.pow(0.93, bookLv - 1)).toFixed(2)) : 0;
+          const extra = statFn ? statFn(mergeLv, bookLv) : {};
+          return { dmg: effDmg, cd: effCd, ...extra };
+        }
+      };
+    }
+
+    const TOWER_TYPES = {
+      // --- コモン ---
+      mood: makeTower('mood', '気分のタワー', '気分', 'common', 'firepower', '#f59e0b', '#fef3c7', 1.0, 24, '気分次第で威力が0.5倍〜2.2倍に変動する気まぐれ砲台！', '基本攻撃力がUP！'),
+      ignite: makeTower('ignite', '発火のタワー', '発火', 'common', 'firepower', '#ef4444', '#fee2e2', 1.1, 18, '着弾した敵を炎上させ、毎秒継続ダメージを与える！', '発火の継続ダメージ(DPS)がUP！', (lv, bLv) => ({ burnDps: 10 + lv * 6 + bLv * 4 })),
+      wind: makeTower('wind', '風のタワー', '風', 'common', 'defense', '#10b981', '#d1fae5', 0, 0, '周囲の緑色の風ゾーンに入った敵の移動速度を30%減少させる！', '減速割合がさらにUP！', (lv, bLv) => ({ slowPct: Math.min(0.65, 0.30 + (lv - 1) * 0.05 + (bLv - 1) * 0.03) })),
+      chain: makeTower('chain', '連鎖のタワー', '連鎖', 'common', 'firepower', '#3b82f6', '#dbeafe', 1.25, 22, '着弾した敵から近くの敵へ電撃が連鎖して同時攻撃する！', '連鎖数と威力がUP！', (lv, bLv) => ({ bounces: 2 + Math.floor((lv + bLv) / 2) })),
+      freeze: makeTower('freeze', '氷結のタワー', '氷結', 'common', 'defense', '#0ea5e9', '#e0f2fe', 1.6, 16, '冷気弾を放ち、確率で敵を1.4秒間完全凍結させる！', '凍結時間と威力がUP！', (lv, bLv) => ({ freezeDur: 1.4 + (lv - 1) * 0.25 + (bLv - 1) * 0.15 })),
+      cheer_t: makeTower('cheer_t', '鼓舞のタワー', '鼓舞', 'common', 'support', '#ec4899', '#fce7f3', 0, 0, '周囲8マスの味方タワーの攻撃力を+15%応援上昇させるサポート塔！', '応援攻撃力バフがUP！', (lv, bLv) => ({ dmgBonus: 0.15 + (lv - 1) * 0.04 + (bLv - 1) * 0.02 })),
+      smoke_t: makeTower('smoke_t', '煙幕のタワー', '煙幕', 'common', 'jammer', '#475569', '#cbd5e1', 3.2, 10, '相手レーンに煙幕を張り、相手レーンの敵の移動速度を+25%加速させて突破を促す！', '煙幕による相手敵の加速率がUP！'),
+
+      // --- アンコモン ---
+      cable: makeTower('cable', 'ケーブルのタワー', 'ケーブル', 'uncommon', 'support', '#eab308', '#fef9c3', 0, 0, '上下左右に隣接する味方タワーのクールダウンを0.25秒短縮する！', 'CD短縮量がさらにUP！', (lv, bLv) => ({ cdReduce: 0.25 + (lv - 1) * 0.06 + (bLv - 1) * 0.03 })),
+      beacon_t: makeTower('beacon_t', '灯台のタワー', '灯台', 'uncommon', 'support', '#0284c7', '#bae6fd', 0, 0, '同じ横列（行）にいるすべての味方タワーの攻撃速度を+18%高める！', '同列の速度バフがUP！', (lv, bLv) => ({ speedBonus: 0.18 + (lv - 1) * 0.04 + (bLv - 1) * 0.02 })),
+      amp_t: makeTower('amp_t', '増幅器のタワー', '増幅器', 'uncommon', 'support', '#14b8a6', '#ccfbf1', 0, 0, '上下左右4マスの味方タワーの攻撃力を+24%増幅させる！', '隣接攻撃バフがUP！', (lv, bLv) => ({ dmgBonus: 0.24 + (lv - 1) * 0.05 + (bLv - 1) * 0.03 })),
+      goldmine: makeTower('goldmine', '金鉱のタワー', '金鉱', 'uncommon', 'growth', '#ca8a04', '#fef08a', 3.0, 0, '3.0秒ごとに自動でゴールド(+18 GD)を採掘する経済タワー！', '1回あたりの採掘GDが増加！', (lv, bLv) => ({ gdGain: 18 + (lv - 1) * 8 + (bLv - 1) * 5 })),
+      snail_t: makeTower('snail_t', 'カタツムリのタワー', 'カタツムリ', 'uncommon', 'jammer', '#4d7c0f', '#bef264', 0, 0, '相手タワーの攻撃速度を少し低下させる。自陣に10個以上あると「過密効果」で相手の攻撃速度をさらに10%下げる！', '1体あたりの減速効果がUP！', (lv, bLv) => ({ oppSlowPerUnit: 0.015 + (lv - 1) * 0.004 + (bLv - 1) * 0.002 })),
+      slime_bomb: makeTower('slime_bomb', 'ネバネバ爆弾', 'ネバネバ', 'uncommon', 'jammer', '#65a30d', '#d9f99d', 3.6, 12, '3.6秒ごとに相手レーンへネバネバ弾を撃ち込み、相手の敵を加速させつつ追加敵2体を送り込む！', '送還敵HPと妨害効果が強化！'),
+      rust_t: makeTower('rust_t', '錆びのタワー', '錆び', 'uncommon', 'jammer', '#78350f', '#fdba74', 2.8, 14, '相手タワーに錆びを付着させ、3秒間攻撃速度を35%低下させる！', '錆びの持続時間が延長！'),
+      magnet_t: makeTower('magnet_t', '磁力のタワー', '磁力', 'uncommon', 'jammer', '#be123c', '#fda4af', 3.4, 16, '強力な磁場で相手レーン先頭の敵をゴール方向へグイッと引き寄せる！', '磁力の引き寄せ距離がUP！'),
+
+      // --- レア ---
+      beam: makeTower('beam', 'ビームのタワー', 'ビーム', 'rare', 'firepower', '#06b6d4', '#22d3ee', 1.35, 34, 'レーン上のすべての敵を一直線に貫通するレーザーを放つ！', '貫通レーザー威力が大幅上昇！'),
+      gale_t: makeTower('gale_t', '暴風のタワー', '暴風', 'rare', 'defense', '#059669', '#6ee7b7', 0, 0, '風の上位互換！周囲の暴風ゾーンに入った敵の移動速度を60%減少させる！', '暴風減速率がさらにUP(最大85%)！', (lv, bLv) => ({ slowPct: Math.min(0.85, 0.60 + (lv - 1) * 0.05 + (bLv - 1) * 0.03) })),
+      battery_t: makeTower('battery_t', 'バッテリーのタワー', 'バッテリー', 'rare', 'firepower', '#eab308', '#fef08a', 1.0, 500, 'CD:1 / DMG:500。召喚時50%で「💡発光」か「🔋バッテリー」になる。発光は時間経過と攻撃でダメージが減るが、バッテリーにかざす(ドラッグorタップ)と充電してダメージ復活！', '充電持ち（減衰耐性）がUP！', (lv, bLv) => ({ chargeRetention: 1 + (lv - 1) * 0.35 + (bLv - 1) * 0.25 })),
+      friction: makeTower('friction', '摩擦のタワー', '摩擦', 'rare', 'firepower', '#ea580c', '#fed7aa', 1.1, 20, '攻撃ごとに摩擦エネルギーを蓄積！左下「摩擦放出」ボタンで全敵に大爆発ダメージ！', '摩擦エネルギー蓄積速度がUP！'),
+      engine: makeTower('engine', 'エンジンのタワー', 'エンジン', 'rare', 'support', '#dc2626', '#fecaca', 0, 0, '周囲8マスの味方タワーの攻撃力を+30%強化する強力エンジン！', '攻撃力バフ倍率が上昇！', (lv, bLv) => ({ dmgBonus: 0.30 + (lv - 1) * 0.07 + (bLv - 1) * 0.04 })),
+      mimic: makeTower('mimic', 'モノマネのタワー', 'モノマネ', 'rare', 'support', '#7c3aed', '#ddd6fe', 1.0, 20, '左隣のタワーの能力をコピーして同じ攻撃を行う！', 'コピー時の基本威力が上昇！'),
+      prism_t: makeTower('prism_t', '増幅プリズム', 'プリズム', 'rare', 'support', '#06b6d4', '#cffafe', 0, 0, '周囲8マスの味方タワーの攻撃力を+28%・攻撃速度を+15%同時に高める万能サポート！', '攻撃＆速度バフ倍率が上昇！', (lv, bLv) => ({ dmgBonus: 0.28 + (lv - 1) * 0.06, speedBonus: 0.15 + (lv - 1) * 0.04 })),
+      poison_swamp: makeTower('poison_swamp', '毒沼のタワー', '毒沼', 'rare', 'jammer', '#581c87', '#e9d5ff', 2.4, 22, '相手レーンに毒霧を発生させ、相手の敵を強化しつつ追加の速攻敵を送り込む！', '毒霧の妨害威力が上昇！'),
+      curse_totem_t: makeTower('curse_totem_t', '呪いのトーテム', '呪い柱', 'rare', 'jammer', '#4c1d95', '#ddd6fe', 3.8, 20, '呪いの波動で相手タワー2体のクールダウンを0.8秒遅延させる！', '呪いのCD遅延時間がUP！'),
+
+      // --- エピック ---
+      overclock: makeTower('overclock', '超加速のタワー', '超加速', 'epic', 'support', '#e11d48', '#fda4af', 0, 0, '周囲8マスの味方タワーの攻撃スピードを+50%超加速させる！', '超加速バフがさらに強化！', (lv, bLv) => ({ speedBonus: 0.50 + (lv - 1) * 0.10 + (bLv - 1) * 0.05 })),
+      commander_t: makeTower('commander_t', '指揮官のタワー', '指揮官', 'epic', 'support', '#1d4ed8', '#bfdbfe', 0, 0, '同じ縦列と横列（十字ライン）の味方全員の攻撃力を+32%上昇させる司令塔！', '十字ラインバフがUP！', (lv, bLv) => ({ dmgBonus: 0.32 + (lv - 1) * 0.06 + (bLv - 1) * 0.03 })),
+      spirit_spring_t: makeTower('spirit_spring_t', '精霊の泉', '精霊泉', 'epic', 'support', '#0d9488', '#99f6e4', 2.5, 0, '2.5秒ごとに周囲8マスの味方タワーのクールダウンを0.6秒即座に回復させる！', 'CD回復量がさらにUP！'),
+      growth_t: makeTower('growth_t', '成長のタワー', '成長', 'epic', 'growth', '#16a34a', '#bbf7d0', 1.4, 28, '12秒経過するごとに自動で合成レベルが+1進化する！80%の確率でデッキ内の別のタワーへ変化する！', '進化間隔が短縮！'),
+      rupture_t: makeTower('rupture_t', '破裂のタワー', '破裂', 'epic', 'firepower', '#be123c', '#fecdd3', 1.5, 45, '敵を倒すと周囲の敵に最大HPの25%分の連鎖大爆発ダメージを与える！', '破裂爆発範囲と威力がUP！'),
+      tax_t: makeTower('tax_t', '徴税のタワー', '徴税', 'epic', 'jammer', '#b45309', '#fde68a', 4.5, 25, '4.5秒ごとに相手からGDを奪い取り、自分のGDに加算する！', '奪取GD量が増加！', (lv, bLv) => ({ taxGd: 15 + lv * 5 + bLv * 3 })),
+      portal_t: makeTower('portal_t', 'ポータルのタワー', 'ポータル', 'epic', 'defense', '#4f46e5', '#c7d2fe', 3.2, 28, '着弾した敵を確率でスタート地点へワープさせて押し戻す！', 'ワープ発動率と距離がUP！'),
+      gravity_t: makeTower('gravity_t', '重力のタワー', '重力', 'epic', 'jammer', '#312e81', '#a5b4fc', 3.0, 30, '相手陣地に重力を発生させ、相手タワーの攻撃速度を4秒間40%低下させる！', '重力妨害の持続時間が延長！'),
+      eclipse_t: makeTower('eclipse_t', '日食のタワー', '日食', 'epic', 'jammer', '#1e1b4b', '#facc15', 4.2, 32, '黒い太陽が相手陣地を覆い、相手タワー2体を2.5秒間「居眠り(暗闇)」状態にする！', '日食の暗闇時間が延長！'),
+      reverse_t: makeTower('reverse_t', 'あべこべのタワー', 'あべこべ', 'epic', 'jammer', '#9d174d', '#fbcfe8', 4.6, 28, '空間を歪め、相手レーン上のすべての敵のHPを25%回復させつつ前進させる！', 'あべこべ妨害ダメージがUP！'),
+
+      // --- レジェンダリー ---
+      picklock_t: makeTower('picklock_t', 'ピックロックのタワー', 'ピックロック', 'legendary', 'jammer', '#d97706', '#fef3c7', 1.0, 10, '敵を倒すごとにピッキングスタックが貯まり、相手タワー1体を「🔒ピッキング状態」にする！解除には周囲4方向で敵を(Lv×20)体倒す必要あり。', '解除に必要な敵撃破数が+10！', (lv, bLv) => ({ lockMult: 20 + (lv - 1) * 10 + (bLv - 1) * 5 })),
+      digest_t: makeTower('digest_t', '消化のタワー', '消化', 'legendary', 'growth', '#65a30d', '#ecfccb', 1.1, 40, '左下「消化切替」ボタンで【消化モード】にすると敵を食べて栄養を蓄え、【排出モード】で蓄積した超火力弾を連射！', '消化時の攻撃力上昇幅(+150)がUP！', (lv, bLv) => ({ digestGain: 150 + (lv - 1) * 60 + (bLv - 1) * 40 })),
+      zeus_t: makeTower('zeus_t', 'ゼウスのタワー', 'ゼウス', 'legendary', 'firepower', '#eab308', '#fef9c3', 1.15, 75, '天罰の雷で最大4体に同時落雷！さらに敵を倒すたび攻撃力が無限成長(+18×Lv)する！', '落雷威力と無限成長幅がUP！'),
+      odin_t: makeTower('odin_t', 'オーディンのタワー', 'オーディン', 'legendary', 'firepower', '#1d4ed8', '#dbeafe', 1.4, 95, '必中の神槍グングニルがレーン上の全敵を貫通し、大ダメージを与える！', '神槍の貫通威力が大幅UP！'),
+      chronos_t: makeTower('chronos_t', 'クロノスのタワー', 'クロノス', 'legendary', 'defense', '#0f766e', '#ccfbf1', 1.8, 55, '時空を操り、着弾した敵をスタート地点方向へ大きく押し戻しつつ凍結させる！', '押し戻し距離と凍結時間がUP！'),
+      phoenix_t: makeTower('phoenix_t', '不死鳥のタワー', '不死鳥', 'legendary', 'firepower', '#dc2626', '#fee2e2', 1.2, 60, '攻撃するたび不死鳥の炎が燃え上がり、攻撃速度が無限に加速していく！', '炎の基本威力が大幅UP！'),
+      blackout_t: makeTower('blackout_t', '停電のタワー', '停電', 'legendary', 'jammer', '#1e293b', '#facc15', 3.8, 45, '相手陣地に停電を起こし、相手タワー2体を「⚡停電(3.5秒停止 or 周囲Lv×3撃破解除)」にする！', '停電の電磁ダメージがUP！'),
+      valkyrie_t: makeTower('valkyrie_t', '戦乙女のタワー', '戦乙女', 'legendary', 'support', '#db2777', '#fce7f3', 1.2, 58, '攻撃するたび周囲8マスの味方全員の攻撃力と攻撃速度を累積バフ強化する！', '鼓舞バフと基本威力がUP！'),
+      sanctuary_t: makeTower('sanctuary_t', '聖域のタワー', '聖域', 'legendary', 'support', '#059669', '#d1fae5', 0, 0, '周囲8マスの味方タワーの攻撃力+35%＆状態異常（居眠り・減速）を完全無効化！', '聖域バフ倍率がさらにUP！', (lv, bLv) => ({ dmgBonus: 0.35 + (lv - 1) * 0.08 + (bLv - 1) * 0.04 })),
+      midas_t: makeTower('midas_t', 'ミダス王のタワー', 'ミダス王', 'legendary', 'growth', '#b45309', '#fef3c7', 1.5, 52, '黄金の手で攻撃ごとに+22 GDを獲得し、30回敵を攻撃するとLv.1のミダス王を近くに召喚！ミダス王同士を合成すると別の種類のタワーへ黄金錬成変化する！', '獲得GDと攻撃力がUP！', (lv, bLv) => ({ gdBonus: 22 + (bLv - 1) * 6 })),
+      copy_t: makeTower('copy_t', 'コピーのタワー', 'コピー', 'legendary', 'support', '#6366f1', '#e0e7ff', 0, 0, '攻撃しません。同じレベルの他のタワーへドラッグして重ねると、その変身先のタワー（同レベル）に変身する！壊爆や神話タワーと合わせると超強力！', 'コピー変身時に追加で攻撃力ボーナス(+15×Lv)を付与！'),
+      apollo_t: makeTower('apollo_t', 'アポロンのタワー', 'アポロン', 'legendary', 'firepower', '#f59e0b', '#fef08a', 1.05, 62, '太陽の矢を放ち、攻撃するたび攻撃速度が無限に上昇する！', '太陽矢の基本威力がUP！'),
+      heracles_t: makeTower('heracles_t', 'ヘラクレスのタワー', 'ヘラクレス', 'legendary', 'growth', '#b45309', '#fde68a', 1.2, 80, '敵を撃破するたびに剛力が無限上昇(+35×Lv)する怪力神！', '剛力成長幅が大幅UP！'),
+      fenrir_t: makeTower('fenrir_t', 'フェンリルのタワー', 'フェンリル', 'legendary', 'jammer', '#0284c7', '#e0f2fe', 3.6, 64, '相手タワー1体を「❄️氷結封印」で4秒間凍らせつつ、自陣レーンの敵も凍結させる！', '氷結ダメージが大幅UP！'),
+      reaper_t: makeTower('reaper_t', '死神のタワー', '死神', 'legendary', 'jammer', '#18181b', '#f43f5e', 4.0, 72, '大鎌で魂を刈り取り、相手タワー1体のレベルを1下げて相手レーンへ亡霊タンクを送り込む！', '死神の鎌ダメージが大幅UP！'),
+      agitator_t: makeTower('agitator_t', '鼓舞（妨害）のタワー', '敵鼓舞', 'legendary', 'jammer', '#9f1239', '#ffe4e6', 0, 0, '攻撃しません。敵を攻撃しない代わりに、相手レーンの敵の移動スピードを5%早くする！', '敵スピード加速が更に+10%UP！', (lv, bLv) => ({ enemySpeedBoost: 0.05 + (lv - 1) * 0.05 + (bLv - 1) * 0.10 })),
+      kaibaku_t: makeTower('kaibaku_t', '壊爆（かいばく）のタワー', '壊爆', 'epic', 'support', '#ea580c', '#ffedd5', 0.5, 8, 'CD:0.5 / DMG:8。30秒経つとランダムなレベル（1〜(3+Lv)の間）と種類（選択デッキ内）のタワーに変身する！', '変身までの時間が5秒短縮！（LvUP費用: 10から2倍ずつ）', (lv, bLv) => ({ transformSec: Math.max(5, 30 - (bLv - 1) * 5) })),
+
+      // --- 神話（ミシック） ---
+      amaterasu_t: makeTower('amaterasu_t', 'アマテラスのタワー', 'アマテラス', 'mythic', 'support', '#f43f5e', '#fecdd3', 1.1, 110, '【神話】盤面全体の味方全員の攻撃力+50%・攻撃速度+35%！さらに攻撃ごとに味方全員のCDを短縮！', '太陽の御光ダメージが大幅UP！'),
+      tsukuyomi_t: makeTower('tsukuyomi_t', 'ツクヨミのタワー', 'ツクヨミ', 'mythic', 'support', '#312e81', '#e0e7ff', 1.15, 105, '【神話】月読の神威！盤面全体の味方タワー全員の攻撃速度を永続的に+45%増加させ、攻撃ごとにさらに加速させる！', '全体速度増加率がUP！', (lv, bLv) => ({ speedBonus: 0.45 + (lv - 1) * 0.08 + (bLv - 1) * 0.05 })),
+      izanagi_t: makeTower('izanagi_t', 'イザナギのタワー', 'イザナギ', 'mythic', 'support', '#0284c7', '#e0f2fe', 1.3, 100, '【神話】国生みの神！味方全体の攻撃力+35%・CD短縮に加え、10回攻撃ごとに味方タワー1体のLvを+1進化させる！', '神威ダメージと支援力がUP！'),
+      ouroboros_t: makeTower('ouroboros_t', 'ウロボロスのタワー', 'ウロボロス', 'mythic', 'growth', '#047857', '#a7f3d0', 1.1, 95, '【神話】攻撃するたび攻撃力が無限成長(+25×Lv)し、6回攻撃ごとに左隣のタワーを自陣の空きマスへ自動複製！', '無限成長幅が大幅UP！'),
+      genesis_t: makeTower('genesis_t', '創世のタワー', '創世', 'mythic', 'growth', '#7c3aed', '#ede9fe', 1.2, 105, '【神話】攻撃ごとに+30 GD獲得＆相手レーン送敵！さらに8回攻撃ごとに新たな味方タワーを空きマスへ自動創造！', '創世の威力がUP！'),
+      bahamut_t: makeTower('bahamut_t', 'バハムートのタワー', 'バハムート', 'mythic', 'firepower', '#991b1b', '#fecaca', 1.25, 120, '【神話】攻撃するたび竜の魔力が無限蓄積(+30×Lv)し、5回攻撃ごとにレーン全敵へメガフレア爆発を放つ！', 'メガフレア威力が大幅UP！'),
+      susanoo_t: makeTower('susanoo_t', 'スサノオのタワー', 'スサノオ', 'mythic', 'firepower', '#0369a1', '#bae6fd', 1.15, 115, '【神話】嵐神の剣がレーン全敵を貫通し、攻撃するたび剣圧が無限成長する！', '嵐神剣の威力が大幅UP！'),
+      gaia_t: makeTower('gaia_t', 'ガイアのタワー', 'ガイア', 'mythic', 'defense', '#15803d', '#bbf7d0', 1.5, 90, '【神話】大地の怒りで全敵を大きく押し戻し凍結させ、一定攻撃ごとに守護タワーを複製する！', '大地衝撃の威力がUP！'),
+      chaos_t: makeTower('chaos_t', '混沌のタワー', '混沌', 'mythic', 'jammer', '#581c87', '#f3e8ff', 1.3, 125, '【神話】攻撃するたび威力が無限上昇し、相手タワーを「⏳時空静止」で封印しつつ敵現在HPの12%を削る！', '混沌の侵食威力がUP！'),
+      pandemonium_t: makeTower('pandemonium_t', 'パンデモニウム', '万魔殿', 'mythic', 'jammer', '#7f1d1d', '#fecaca', 3.4, 130, '【神話】相手タワー複数体に「⏳万魔の呪印」を刻み行動封印し、相手レーンへ強敵を送り込む！', '万魔の呪印威力がUP！'),
+      loki_t: makeTower('loki_t', 'ロキのタワー', 'ロキ', 'mythic', 'jammer', '#3b0764', '#e879f9', 3.2, 120, '【神話】狡猾な幻術！相手陣地のタワー配置をランダムにシャッフルし、空きマスに「ゴミ」を1個ばら撒く！', '幻術ダメージと妨害頻度がUP！'),
+      omega_t: makeTower('omega_t', '終焉神オメガ', 'オメガ', 'mythic', 'firepower', '#1e1b4b', '#818cf8', 1.1, 150, '【神話】全敵の現在HP15%を削り取る終焉砲を放ち、相手タワーを「⏳時空静止」させる！', '終焉砲の固定ダメージがUP！'),
+      tower_king_t: makeTower('tower_king_t', 'タワーキング', '覇王', 'mythic', 'support', '#b45309', '#fef08a', 1.0, 160, '【神話】敵を倒すたび攻撃力が無限成長(+40×Lv)し、盤面全体の味方に「覇王の威光(攻撃+45%・速度+30%)」を付与！', '覇王の威光と成長力がUP！'),
+      aegis_shield_t: makeTower('aegis_shield_t', '防護のタワー', '防護', 'mythic', 'defense', '#0284c7', '#e0f2fe', 0, 0, '【神話】攻撃しません。召喚されたとき、召喚時のレベル×3体の味方タワーに「🛡️防護シールド」を与え、ボスや妨害スキルを1回だけ弾く！（常時発動デバフは貫通）', 'シールド付与数と基礎耐久がUP！'),
+      lightning_strike_t: makeTower('lightning_strike_t', '落雷のタワー', '落雷', 'mythic', 'jammer', '#ca8a04', '#fef08a', 0, 0, '【神話】攻撃しません。10秒経つとレベルの数だけ相手タワーに稲妻を落とし（1回のみ有効）、当たったタワーのLvを1下げる（Lv.1は消滅・防護シールドに弾かれる）！', '稲妻の本数（+Lv）が増加！')
+    };
+
+    // =========================================================================
+    // 3. タワーごとの固有ピクセルSVGグラフィック
+    // =========================================================================
+    const TOWER_SVGS = {
+      mood: `<rect width="32" height="32" rx="6" fill="#451a03"/><circle cx="16" cy="16" r="9" fill="#fbbf24"/><circle cx="13" cy="14" r="1.5" fill="#451a03"/><circle cx="19" cy="14" r="1.5" fill="#451a03"/><path d="M12 19 Q16 23 20 19" stroke="#451a03" stroke-width="2" fill="none"/>`,
+      ignite: `<rect width="32" height="32" rx="6" fill="#450a0a"/><path d="M16 5 C22 12 24 18 19 25 C17 27 14 27 12 24 C8 19 11 13 16 5 Z" fill="#ef4444"/><path d="M16 12 C19 16 19 20 16 24 C13 20 13 16 16 12 Z" fill="#fde047"/>`,
+      wind: `<rect width="32" height="32" rx="6" fill="#064e3b"/><path d="M7 12 H21 A3 3 0 1 0 18 9 M6 17 H24 A3 3 0 1 1 21 20 M9 22 H18" stroke="#6ee7b7" stroke-width="2.4" stroke-linecap="round" fill="none"/>`,
+      chain: `<rect width="32" height="32" rx="6" fill="#172554"/><polygon points="18,4 9,17 16,17 13,28 24,14 17,14" fill="#60a5fa" stroke="#eff6ff" stroke-width="1"/>`,
+      freeze: `<rect width="32" height="32" rx="6" fill="#082f49"/><path d="M16 5 V27 M5 16 H27 M8 8 L24 24 M24 8 L8 24" stroke="#7dd3fc" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="3" fill="#ffffff"/>`,
+      cheer_t: `<rect width="32" height="32" rx="6" fill="#500724"/><polygon points="16,6 26,14 22,26 10,26 6,14" fill="#f472b6"/><circle cx="16" cy="16" r="4" fill="#fdf2f8"/>`,
+      smoke_t: `<rect width="32" height="32" rx="6" fill="#1e293b"/><circle cx="12" cy="18" r="6" fill="#94a3b8"/><circle cx="20" cy="16" r="7" fill="#cbd5e1"/><circle cx="15" cy="12" r="5" fill="#e2e8f0"/>`,
+      cable: `<rect width="32" height="32" rx="6" fill="#422006"/><path d="M16 4 V28 M4 16 H28" stroke="#facc15" stroke-width="4"/><circle cx="16" cy="16" r="5" fill="#fef08a"/>`,
+      beacon_t: `<rect width="32" height="32" rx="6" fill="#0c4a6e"/><polygon points="12,26 14,10 18,10 20,26" fill="#e0f2fe"/><circle cx="16" cy="9" r="4" fill="#facc15"/>`,
+      amp_t: `<rect width="32" height="32" rx="6" fill="#042f2e"/><rect x="9" y="9" width="14" height="14" rx="3" fill="none" stroke="#2dd4bf" stroke-width="3"/><circle cx="16" cy="16" r="4" fill="#99f6e4"/>`,
+      goldmine: `<rect width="32" height="32" rx="6" fill="#422006"/><polygon points="6,24 11,11 21,11 26,24" fill="#eab308"/><circle cx="16" cy="17" r="4" fill="#fef08a"/>`,
+      snail_t: `<rect width="32" height="32" rx="6" fill="#1a2e05"/><path d="M6 23 H26 Q28 20 25 18 H10 Q6 18 6 23 Z" fill="#bef264"/><circle cx="15" cy="15" r="7" fill="#84cc16" stroke="#ecfccb" stroke-width="1.5"/>`,
+      slime_bomb: `<rect width="32" height="32" rx="6" fill="#1a2e05"/><circle cx="16" cy="17" r="8" fill="#84cc16"/><circle cx="13" cy="14" r="2" fill="#ecfccb"/>`,
+      rust_t: `<rect width="32" height="32" rx="6" fill="#451a03"/><rect x="9" y="9" width="14" height="14" rx="3" fill="#b45309" stroke="#fdba74" stroke-width="2"/>`,
+      magnet_t: `<rect width="32" height="32" rx="6" fill="#4c0519"/><path d="M9 9 V18 A7 7 0 0 0 23 18 V9" fill="none" stroke="#fb7185" stroke-width="4"/><rect x="7" y="7" width="4" height="4" fill="#e2e8f0"/><rect x="21" y="7" width="4" height="4" fill="#e2e8f0"/>`,
+      beam: `<rect width="32" height="32" rx="6" fill="#083344"/><line x1="4" y1="26" x2="28" y2="6" stroke="#22d3ee" stroke-width="4.5" stroke-linecap="round"/><line x1="4" y1="26" x2="28" y2="6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>`,
+      gale_t: `<rect width="32" height="32" rx="6" fill="#022c22"/><circle cx="16" cy="16" r="9" fill="none" stroke="#34d399" stroke-width="3" stroke-dasharray="6 3"/><circle cx="16" cy="16" r="4" fill="#a7f3d0"/>`,
+      battery_t: `<rect width="32" height="32" rx="6" fill="#422006"/><rect x="9" y="8" width="14" height="18" rx="2" fill="#eab308" stroke="#fef9c3" stroke-width="1.5"/><rect x="13" y="5" width="6" height="3" fill="#fef08a"/><polygon points="17,11 12,17 16,17 14,23 20,16 16,16" fill="#422006"/>`,
+      friction: `<rect width="32" height="32" rx="6" fill="#431407"/><circle cx="16" cy="16" r="8" fill="none" stroke="#fb923c" stroke-width="3.5" stroke-dasharray="4 2"/><circle cx="16" cy="16" r="3.5" fill="#fed7aa"/>`,
+      engine: `<rect width="32" height="32" rx="6" fill="#450a0a"/><circle cx="16" cy="16" r="7" fill="none" stroke="#f87171" stroke-width="3.5"/><path d="M16 5 V9 M16 23 V27 M5 16 H9 M23 16 H27" stroke="#fecaca" stroke-width="3"/>`,
+      mimic: `<rect width="32" height="32" rx="6" fill="#2e1065"/><rect x="8" y="8" width="16" height="16" rx="4" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-dasharray="3 2"/>`,
+      prism_t: `<rect width="32" height="32" rx="6" fill="#083344"/><polygon points="16,6 26,24 6,24" fill="none" stroke="#67e8f9" stroke-width="2.5"/><circle cx="16" cy="18" r="3" fill="#ffffff"/>`,
+      poison_swamp: `<rect width="32" height="32" rx="6" fill="#2e1065"/><circle cx="16" cy="18" r="8" fill="#9333ea"/><circle cx="12" cy="11" r="2.5" fill="#e9d5ff"/>`,
+      curse_totem_t: `<rect width="32" height="32" rx="6" fill="#2e1065"/><rect x="11" y="6" width="10" height="20" rx="2" fill="#7c3aed"/><circle cx="14" cy="12" r="1.5" fill="#fef08a"/><circle cx="18" cy="12" r="1.5" fill="#fef08a"/>`,
+      overclock: `<rect width="32" height="32" rx="6" fill="#4c0519"/><polygon points="10,7 24,16 10,25" fill="#fb7185"/>`,
+      commander_t: `<rect width="32" height="32" rx="6" fill="#172554"/><polygon points="16,5 19,12 27,12 21,17 23,25 16,20 9,25 11,17 5,12 13,12" fill="#60a5fa"/>`,
+      spirit_spring_t: `<rect width="32" height="32" rx="6" fill="#042f2e"/><path d="M16 6 C22 14 23 20 16 25 C9 20 10 14 16 6 Z" fill="#2dd4bf"/>`,
+      growth_t: `<rect width="32" height="32" rx="6" fill="#052e16"/><path d="M16 25 V12 M16 16 Q10 11 9 16 Q13 18 16 16 M16 13 Q22 8 23 13 Q19 15 16 13" stroke="#4ade80" stroke-width="2.5" fill="none"/>`,
+      rupture_t: `<rect width="32" height="32" rx="6" fill="#4c0519"/><polygon points="16,4 19,12 28,10 22,17 27,25 18,22 14,28 12,20 4,21 10,14 6,7 14,11" fill="#fb7185"/>`,
+      tax_t: `<rect width="32" height="32" rx="6" fill="#451a03"/><circle cx="16" cy="16" r="9" fill="#f59e0b"/><text x="16" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#451a03">¥</text>`,
+      portal_t: `<rect width="32" height="32" rx="6" fill="#1e1b4b"/><ellipse cx="16" cy="16" rx="7" ry="10" fill="none" stroke="#818cf8" stroke-width="3"/>`,
+      gravity_t: `<rect width="32" height="32" rx="6" fill="#1e1b4b"/><circle cx="16" cy="16" r="6" fill="#312e81" stroke="#a5b4fc" stroke-width="2.5"/>`,
+      eclipse_t: `<rect width="32" height="32" rx="6" fill="#0f172a"/><circle cx="16" cy="16" r="9" fill="#facc15"/><circle cx="16" cy="16" r="7" fill="#0f172a"/>`,
+      reverse_t: `<rect width="32" height="32" rx="6" fill="#500724"/><path d="M8 12 H24 L20 8 M24 20 H8 L12 24" fill="none" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round"/>`,
+      picklock_t: `<rect width="32" height="32" rx="6" fill="#451a03"/><rect x="10" y="14" width="12" height="11" rx="2" fill="#fbbf24"/><path d="M12 14 V10 A4 4 0 0 1 20 10 V14" fill="none" stroke="#fef3c7" stroke-width="2.2"/>`,
+      digest_t: `<rect width="32" height="32" rx="6" fill="#1a2e05"/><path d="M8 13 Q16 7 24 13 Q26 22 16 25 Q6 22 8 13 Z" fill="#a3e635"/>`,
+      zeus_t: `<rect width="32" height="32" rx="6" fill="#422006"/><polygon points="19,3 8,16 15,16 12,29 25,14 17,14" fill="#fde047" stroke="#ffffff" stroke-width="1"/>`,
+      odin_t: `<rect width="32" height="32" rx="6" fill="#172554"/><line x1="6" y1="26" x2="26" y2="6" stroke="#93c5fd" stroke-width="3"/><polygon points="27,5 20,7 25,12" fill="#ffffff"/>`,
+      chronos_t: `<rect width="32" height="32" rx="6" fill="#042f2e"/><circle cx="16" cy="16" r="9" fill="none" stroke="#5eead4" stroke-width="2.2"/><path d="M16 10 V16 L20 19" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>`,
+      phoenix_t: `<rect width="32" height="32" rx="6" fill="#450a0a"/><path d="M6 18 Q12 8 16 15 Q20 8 26 18 Q20 22 16 26 Q12 22 6 18 Z" fill="#f87171"/>`,
+      blackout_t: `<rect width="32" height="32" rx="6" fill="#09090b"/><polygon points="17,5 10,17 16,17 14,27 22,15 16,15" fill="#facc15"/>`,
+      valkyrie_t: `<rect width="32" height="32" rx="6" fill="#500724"/><path d="M6 14 L16 22 L26 14 L22 9 L16 15 L10 9 Z" fill="#f472b6"/>`,
+      sanctuary_t: `<rect width="32" height="32" rx="6" fill="#064e3b"/><path d="M16 6 L25 11 V18 C25 23 16 27 16 27 C16 27 7 23 7 18 V11 Z" fill="#34d399"/>`,
+      athena_t: `<rect width="32" height="32" rx="6" fill="#172554"/><circle cx="16" cy="16" r="8" fill="none" stroke="#93c5fd" stroke-width="2.5"/><path d="M16 8 V24 M8 16 H24" stroke="#eff6ff" stroke-width="1.5"/>`,
+      midas_t: `<rect width="32" height="32" rx="6" fill="#451a03"/><polygon points="7,22 9,11 14,16 16,9 18,16 23,11 25,22" fill="#fbbf24"/>`,
+      copy_t: `<rect width="32" height="32" rx="6" fill="#1e1b4b"/><rect x="6" y="10" width="12" height="12" rx="2" fill="none" stroke="#a5b4fc" stroke-width="2"/><rect x="14" y="14" width="12" height="12" rx="2" fill="#6366f1" stroke="#e0e7ff" stroke-width="2"/>`,
+      apollo_t: `<rect width="32" height="32" rx="6" fill="#451a03"/><circle cx="16" cy="16" r="7" fill="#fbbf24" stroke="#fef08a" stroke-width="2"/>`,
+      heracles_t: `<rect width="32" height="32" rx="6" fill="#451a03"/><rect x="7" y="13" width="18" height="6" rx="2" fill="#f59e0b"/><rect x="5" y="10" width="4" height="12" rx="1" fill="#fde68a"/><rect x="23" y="10" width="4" height="12" rx="1" fill="#fde68a"/>`,
+      fenrir_t: `<rect width="32" height="32" rx="6" fill="#082f49"/><polygon points="9,8 13,15 19,15 23,8 22,23 16,26 10,23" fill="#7dd3fc"/>`,
+      reaper_t: `<rect width="32" height="32" rx="6" fill="#09090b"/><path d="M14 26 V8 Q25 8 26 15 Q20 12 14 14" fill="none" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>`,
+      agitator_t: `<rect width="32" height="32" rx="6" fill="#4c0519"/><polygon points="7,14 17,9 17,23 7,18" fill="#fb7185"/><path d="M20 11 Q25 16 20 21 M23 8 Q29 16 23 24" stroke="#ffe4e6" stroke-width="2" fill="none"/>`,
+      kaibaku_t: `<rect width="32" height="32" rx="6" fill="#431407"/><circle cx="16" cy="17" r="8" fill="#ea580c" stroke="#fed7aa" stroke-width="2"/><path d="M16 9 L20 5 M22 7 L25 9" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>`,
+      amaterasu_t: `<rect width="32" height="32" rx="6" fill="#4c0519"/><circle cx="16" cy="16" r="7" fill="#fb7185"/><circle cx="16" cy="16" r="11" fill="none" stroke="#fecdd3" stroke-width="1.8" stroke-dasharray="3 3"/>`,
+      tsukuyomi_t: `<rect width="32" height="32" rx="6" fill="#1e1b4b"/><path d="M19 7 A9 9 0 1 0 24 22 A7 7 0 1 1 19 7 Z" fill="#c7d2fe"/>`,
+      izanagi_t: `<rect width="32" height="32" rx="6" fill="#082f49"/><circle cx="16" cy="16" r="8" fill="none" stroke="#38bdf8" stroke-width="2.5"/><circle cx="16" cy="16" r="3" fill="#ffffff"/>`,
+      ouroboros_t: `<rect width="32" height="32" rx="6" fill="#022c22"/><circle cx="16" cy="16" r="8" fill="none" stroke="#34d399" stroke-width="3.5" stroke-dasharray="14 4"/>`,
+      genesis_t: `<rect width="32" height="32" rx="6" fill="#2e1065"/><polygon points="16,4 19,13 28,16 19,19 16,28 13,19 4,16 13,13" fill="#ddd6fe"/>`,
+      bahamut_t: `<rect width="32" height="32" rx="6" fill="#450a0a"/><polygon points="6,12 16,7 26,12 22,24 16,20 10,24" fill="#f87171"/>`,
+      susanoo_t: `<rect width="32" height="32" rx="6" fill="#0c4a6e"/><line x1="16" y1="5" x2="16" y2="27" stroke="#7dd3fc" stroke-width="3.5"/><line x1="10" y1="12" x2="22" y2="12" stroke="#ffffff" stroke-width="2.5"/>`,
+      gaia_t: `<rect width="32" height="32" rx="6" fill="#052e16"/><circle cx="16" cy="16" r="9" fill="#22c55e"/><path d="M10 16 Q16 10 22 16 Q16 22 10 16" fill="#bbf7d0"/>`,
+      chaos_t: `<rect width="32" height="32" rx="6" fill="#2e1065"/><circle cx="16" cy="16" r="8" fill="#7e22ce" stroke="#f3e8ff" stroke-width="2" stroke-dasharray="4 2"/>`,
+      pandemonium_t: `<rect width="32" height="32" rx="6" fill="#450a0a"/><polygon points="8,7 13,14 19,14 24,7 24,24 8,24" fill="#dc2626"/>`,
+      loki_t: `<rect width="32" height="32" rx="6" fill="#2e1065"/><path d="M9 10 Q16 18 23 10 L21 24 Q16 20 11 24 Z" fill="#e879f9"/>`,
+      omega_t: `<rect width="32" height="32" rx="6" fill="#0f172a"/><path d="M10 23 H7 A9 9 0 1 1 25 23 H22" fill="none" stroke="#818cf8" stroke-width="3.2" stroke-linecap="round"/>`,
+      tower_king_t: `<rect width="32" height="32" rx="6" fill="#451a03"/><polygon points="6,23 8,10 13,16 16,8 19,16 24,10 26,23" fill="#facc15" stroke="#fef08a" stroke-width="1.5"/>`,
+      aegis_shield_t: `<rect width="32" height="32" rx="6" fill="#0c4a6e"/><path d="M16 5 L26 10 V17 C26 23 16 27 16 27 C16 27 6 23 6 17 V10 Z" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5"/><path d="M16 9 V23 M10 16 H22" stroke="#0c4a6e" stroke-width="2.2"/>`,
+      lightning_strike_t: `<rect width="32" height="32" rx="6" fill="#422006"/><polygon points="19,3 7,17 15,17 11,29 25,14 17,14" fill="#facc15" stroke="#fef9c3" stroke-width="1.5"/>`
+    };
+
+    function getTowerSvgHtml(id, sizeClass = 'w-8 h-8') {
+      const inner = TOWER_SVGS[id] || `<rect width="32" height="32" rx="6" fill="#334155"/><circle cx="16" cy="16" r="7" fill="#94a3b8"/>`;
+      return `<svg viewBox="0 0 32 32" class="${sizeClass} rounded-md shrink-0">${inner}</svg>`;
+    }
+
+    // =========================================================================
+    // 4. ボックス定義（ダイヤ専用・神話各1個確定・レジェンダリー1個＆3個確定完備）
+    // =========================================================================
+    const BOX_DEFS = [
+      { id: 'box_wood', name: '木のダイヤ箱', gemCost: 10, desc: 'コモン〜アンコモン建設書 3冊＋コイン', pulls: [{ r: 'common', count: 2 }, { r: 'uncommon', count: 1 }], bonusCoins: 120 },
+      { id: 'box_bronze', name: '青銅の箱', gemCost: 20, desc: 'アンコモン2冊＋レア1冊確定', pulls: [{ r: 'uncommon', count: 2 }, { r: 'rare', count: 1 }], bonusCoins: 200 },
+      { id: 'box_silver', name: '白銀の箱', gemCost: 35, desc: 'レア2冊＋エピック1冊確定', pulls: [{ r: 'rare', count: 2 }, { r: 'epic', count: 1 }], bonusCoins: 350 },
+      { id: 'box_gold', name: '黄金の箱', gemCost: 55, desc: 'エピック2冊確定＋コイン', pulls: [{ r: 'epic', count: 2 }], bonusCoins: 500 },
+      { id: 'box_leg_1', name: '🌟 伝説の小箱 (レジェ1確定)', gemCost: 80, desc: 'レジェンダリータワー1個確定＋エピック1冊', pulls: [{ r: 'legendary', count: 1 }, { r: 'epic', count: 1 }], bonusCoins: 600 },
+      { id: 'box_leg_3', name: '👑 伝説の宝箱 (レジェ3確定)', gemCost: 210, desc: 'レジェンダリータワー3個確定＋大量コイン！', pulls: [{ r: 'legendary', count: 3 }], bonusCoins: 1500 },
+      { id: 'box_myth_ark', name: '🔥 神話の聖櫃', gemCost: 250, desc: '神話タワー1個確定＋エピック2冊', pulls: [{ r: 'mythic', count: 1 }, { r: 'epic', count: 2 }], bonusCoins: 1800 },
+      { id: 'box_myth_celestial', name: '🌌 天界の秘宝', gemCost: 300, desc: '神話タワー1個確定＋レジェンダリー1個確定！', pulls: [{ r: 'mythic', count: 1 }, { r: 'legendary', count: 1 }], bonusCoins: 2200 },
+      { id: 'box_myth_astral', name: '✨ 星界の秘宝', gemCost: 350, desc: '神話タワー1個確定＋レジェンダリー1個＋エピック2冊', pulls: [{ r: 'mythic', count: 1 }, { r: 'legendary', count: 1 }, { r: 'epic', count: 2 }], bonusCoins: 2800 },
+      { id: 'box_myth_creator', name: '👑 創造神の箱', gemCost: 450, desc: '神話タワー1個確定＋レジェンダリー2個確定！', pulls: [{ r: 'mythic', count: 1 }, { r: 'legendary', count: 2 }], bonusCoins: 4000 }
+    ];
+
+    // =========================================================================
+    // 5. おすすめデッキセット（1セット各1個ルール厳守）＆ AI勝率帯デッキ
+    // =========================================================================
+    const GRAND_OVERLORD_PRESETS = [
+      { name: '🔥 不死鳥セット',   desc: '【覇王採用】不死鳥の無限加速をコピー・壊爆・成長・ミダス王で量産する編成', deck: ['phoenix_t', 'copy_t', 'kaibaku_t', 'growth_t', 'midas_t'] },
+      { name: '⚡ 瞬殺セット',     desc: '【覇王採用】落雷をコピーと成長で量産し、相手の盤面を一瞬で壊滅させる編成', deck: ['lightning_strike_t', 'copy_t', 'growth_t', 'poison_swamp', 'goldmine'] },
+      { name: '🔒 封印セット',     desc: '【覇王採用】停電をコピー・壊爆・成長で量産し相手タワーを完全停止させる編成', deck: ['blackout_t', 'copy_t', 'kaibaku_t', 'growth_t', 'midas_t'] },
+      { name: '😈 意地悪セット',   desc: '【覇王採用】敵鼓舞の超加速をコピーと成長で重ね掛けし敵をゴールへ押し込む編成', deck: ['agitator_t', 'copy_t', 'kaibaku_t', 'growth_t', 'apollo_t'] },
+      { name: '💀 意地悪セット2',  desc: '【覇王採用】ロキの盤面シャッフル＆ゴミ撒きと万魔殿の呪印で徹底妨害する編成', deck: ['loki_t', 'pandemonium_t', 'kaibaku_t', 'growth_t', 'bahamut_t'] },
+      { name: '👑 火力勝負セット', desc: '【覇王採用】覇王をコピー・壊爆・成長で増やし、防護シールドで守り抜く王道編成', deck: ['tower_king_t', 'kaibaku_t', 'growth_t', 'copy_t', 'aegis_shield_t'] }
+    ];
+
+    const AUTHOR_PRESETS = [
+      { name: '🔰 初期バランス型', desc: '序盤の安定展開と凍結・発火の王道セット', deck: ['mood', 'ignite', 'wind', 'chain', 'freeze'] },
+      ...GRAND_OVERLORD_PRESETS,
+      { name: '🔋 バッテリー充電砲台', desc: '高火力バッテリーを充電しながら戦うテクニカル編成', deck: ['battery_t', 'gale_t', 'cable', 'goldmine', 'freeze'] },
+      { name: '👑 神話・覇王と太陽', desc: 'タワーキングとアマテラスの全体超バフで制圧する究極編成', deck: ['tower_king_t', 'amaterasu_t', 'tsukuyomi_t', 'gale_t', 'goldmine'] }
+    ];
+
+    const AI_TIER_PRESETS = [
+      { minRate: 0,  label: 'ルーキー',     decks: [['mood', 'ignite', 'wind', 'chain', 'freeze']] },
+      { minRate: 40, label: 'エキスパート', decks: [['beam', 'gale_t', 'engine', 'ignite', 'goldmine']] },
+      { minRate: 60, label: 'マスター',     decks: [['battery_t', 'gale_t', 'overclock', 'snail_t', 'freeze']] },
+      { minRate: 75, label: 'グランド覇王', decks: GRAND_OVERLORD_PRESETS.map(p => p.deck) }
+    ];
+
+    const REWARD_MILESTONES = [
+      { id: 'win_1',  title: '初勝利達成！', desc: 'バトルで1回勝利する', check: m => m.wins >= 1, coins: 300, gems: 20 },
+      { id: 'win_5',  title: '歴戦の防衛者', desc: 'バトルで累計5回勝利する', check: m => m.wins >= 5, coins: 800, gems: 50 },
+      { id: 'win_15', title: '12×12の覇者', desc: 'バトルで累計15回勝利する', check: m => m.wins >= 15, coins: 2000, gems: 150 },
+      { id: 'col_12', title: '建設書コレクター', desc: '12種類以上のタワー建設書を解放する', check: m => Object.keys(m.books).length >= 12, coins: 600, gems: 40 },
+      { id: 'col_25', title: '大図鑑マスター', desc: '25種類以上のタワー建設書を解放する', check: m => Object.keys(m.books).length >= 25, coins: 1500, gems: 120 }
+    ];
+
+    // =========================================================================
+    // 6. セーブデータ（metaState）管理（初期デッキ：気分・発火・風・連鎖・氷結）
+    // =========================================================================
+    const SAVE_KEY = 'pixel_td_12x12_save_v5';
+    const DEFAULT_DECK = ['mood', 'ignite', 'wind', 'chain', 'freeze'];
+
+    let metaState = {
+      coins: 500,
+      gems: 30,
+      wins: 0,
+      losses: 0,
+      deck: [...DEFAULT_DECK],
+      books: {
+        mood:   { level: 1, count: 1 },
+        ignite: { level: 1, count: 1 },
+        wind:   { level: 1, count: 1 },
+        chain:  { level: 1, count: 1 },
+        freeze: { level: 1, count: 1 }
+      },
+      claimedRewards: {}
+    };
+
+    function loadMetaState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          metaState = { ...metaState, ...parsed };
+          // デッキ重複排除＆5枠保証
+          const uniqueDeck = [];
+          for (const id of (metaState.deck || [])) {
+            if (TOWER_TYPES[id] && !uniqueDeck.includes(id)) uniqueDeck.push(id);
+          }
+          for (const defId of DEFAULT_DECK) {
+            if (uniqueDeck.length >= 5) break;
+            if (!uniqueDeck.includes(defId)) uniqueDeck.push(defId);
+          }
+          metaState.deck = uniqueDeck.slice(0, 5);
+        }
+      } catch (e) {
+        console.warn('セーブデータ読み込みエラー:', e);
+      }
+    }
+
+    function saveMetaState() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(metaState));
+      } catch (e) {
+        console.warn('セーブデータ保存エラー:', e);
+      }
+    }
+
+    function getWinRate() {
+      const total = metaState.wins + metaState.losses;
+      return total === 0 ? 50 : Math.round((metaState.wins / total) * 100);
+    }
+
+    function resetBattleRecord() {
+      metaState.wins = 0;
+      metaState.losses = 0;
+      saveMetaState();
+      renderHome();
+      showToast('🔄 戦績をリセットしました！（初期勝率 50%）', 'bg-sky-700 text-white border-sky-300 font-bold');
+    }
+
+    // =========================================================================
+    // 7. Web Audio API シンセ BGM（通常＆ボス専用曲）
+    // =========================================================================
+    const bgmEngine = {
+      ctx: null,
+      timer: null,
+      mode: 'stop',
+      step: 0,
+      start(mode = 'normal') {
+        this.stop();
+        this.mode = mode;
+        this.step = 0;
+        try {
+          if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          const tempoMs = mode === 'boss' ? 180 : 260;
+          this.timer = setInterval(() => this.tick(), tempoMs);
+        } catch (e) {}
+      },
+      stop() {
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+        this.mode = 'stop';
+      },
+      tick() {
+        if (!this.ctx || this.mode === 'stop') return;
+        const now = this.ctx.currentTime;
+        const notesNormal = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 392.0];
+        const notesBoss   = [146.8, 146.8, 174.6, 196.0, 146.8, 220.0, 207.7, 196.0];
+        const seq = this.mode === 'boss' ? notesBoss : notesNormal;
+        const freq = seq[this.step % seq.length];
+        this.step++;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = this.mode === 'boss' ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.03, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+    };
+
+    // =========================================================================
+    // 8. バトル状態（state）＆ 敵・タワー生成ロジック
+    // =========================================================================
+    let state = {
+      active: false,
+      wave: 1,
+      waveTimer: 30,
+      elapsed: 0,
+      spawnCount: 0,
+      postBossCount: 0,
+      justAfterBoss: false,
+      hp: 3,
+      gd: 100,
+      summonCount: 0,
+      grid: [],
+      enemies: [],
+      projectiles: [],
+      effects: [],
+      digestMode: 'eat', // 'eat' | 'spit'
+      frictionCharge: 0,
+      selectedInspector: null,
+      dragSource: null,
+      dragPos: null,
+      opponent: {
+        name: '🤖 AI対戦相手',
+        deck: [...DEFAULT_DECK],
+        hp: 3,
+        gd: 100,
+        summonCount: 0,
+        grid: [],
+        enemies: [],
+        aiTimer: 0
+      }
+    };
+
+    function createEmptyGrid() {
+      return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    }
+
+    function createPlacedTower(typeId, level = 1) {
+      const t = {
+        type: typeId,
+        level,
+        cdTimer: 0.2,
+        bonusDmg: 0,
+        bonusSpeed: 0,
+        attackCount: 0,
+        killCount: 0,
+        growthTimer: 0,
+        sleepTimer: 0,
+        slowTimer: 0,
+        picklocked: false,
+        lockRemaining: 0,
+        lockIcon: '🔒',
+        lockAutoTimer: 0,
+        hasShield: false,
+        riggedTimer: 0,
+        lightningFired: false
+      };
+      if (typeId === 'battery_t') {
+        t.batteryRole = Math.random() < 0.5 ? 'emitter' : 'charger';
+        t.chargePct = 100;
+      }
+      return t;
+    }
+
+    // 防護のタワー召喚時に味方タワーへ「🛡️防護シールド」を付与
+    function triggerAegisShieldBuff(grid, startR, endR, shieldCount) {
+      const candidates = [];
+      for (let r = startR; r < endR; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = grid[r][c];
+          if (t && t.type !== 'garbage' && !t.hasShield) {
+            candidates.push({ r, c, t });
+          }
+        }
+      }
+      candidates.sort(() => Math.random() - 0.5);
+      const picked = candidates.slice(0, shieldCount);
+      for (const item of picked) {
+        item.t.hasShield = true;
+        state.effects.push({ type: 'shockwave', x: item.c + 0.5, y: item.r + 0.5, color: '#38bdf8', maxRad: 1.0, life: 0.45, maxLife: 0.45 });
+      }
+      if (picked.length > 0 && startR === PLAYER_GRID_START) {
+        showToast(`🛡️ 防護のタワーが味方 ${picked.length} 体に防護シールドを付与しました！`, 'bg-sky-700 text-white border-sky-300 font-bold');
+      }
+    }
+
+    // 防護シールドによる妨害・ボス効果の1回無効化判定
+    function consumeShieldIfPresent(tower, col, row) {
+      if (tower && tower.hasShield) {
+        tower.hasShield = false;
+        state.effects.push({ type: 'shockwave', x: col + 0.5, y: row + 0.5, color: '#7dd3fc', maxRad: 1.2, life: 0.45, maxLife: 0.45 });
+        state.effects.push({ type: 'floatText', x: col + 0.5, y: row + 0.2, text: '🛡️防御!', color: '#7dd3fc', life: 0.65, maxLife: 0.65 });
+        return true;
+      }
+      return false;
+    }
+
+    function getSummonCost(count) {
+      return 10 + count * 10;
+    }
+
+    // 段階的に増加幅がステップアップする敵HP計算（WAVE9以降は125%、WAVE12以降は200%）
+    function getScaledEnemyHp() {
+      state.spawnCount = (state.spawnCount || 0) + 1;
+      const n = state.spawnCount;
+      let hp = 50;
+      const growthMult = state.wave >= 12 ? 2.0 : (state.wave >= 9 ? 1.25 : 1.0);
+      for (let i = 1; i <= n; i++) {
+        let step = 10;
+        if (i <= 5) step = 10;
+        else if (i <= 11) step = 50;
+        else if (i <= 18) step = 200;
+        else if (i <= 26) step = 600;
+        else step = 1500;
+        hp += Math.round(step * growthMult);
+      }
+      return hp;
+    }
+
+    // WAVE 9以降は150%、WAVE 12以降は250%の敵移動スピード倍率
+    function getWaveSpeedMultiplier() {
+      if (state.wave >= 12) return 2.5;
+      if (state.wave >= 9) return 1.5;
+      return 1.0;
+    }
+
+    // ボス撃破時にレーン上のすべての敵のHPをボスの1/3にする
+    function applyBossDefeatHpThird(targetList, bossMaxHp) {
+      const thirdHp = Math.max(10, Math.round(bossMaxHp / 3));
+      for (const other of targetList) {
+        if (!other._dead && !other.isBoss) {
+          other.hp = thirdHp;
+          other.maxHp = Math.max(other.maxHp, thirdHp);
+        }
+      }
+    }
+
+    // 相手陣地の「鼓舞（妨害）のタワー」による敵スピード加速倍率を算出
+    function getAgitatorSpeedMultiplier(forSide = 'player') {
+      const enemyGrid = forSide === 'player' ? state.opponent.grid : state.grid;
+      const eStart = forSide === 'player' ? OPP_GRID_START : PLAYER_GRID_START;
+      const eEnd   = forSide === 'player' ? OPP_GRID_END   : PLAYER_GRID_END;
+      let boost = 0;
+      for (let r = eStart; r < eEnd; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = enemyGrid[r][c];
+          if (t && t.type === 'agitator_t') {
+            const bLv = forSide === 'opponent' ? (metaState.books.agitator_t?.level || 1) : 1;
+            const st = TOWER_TYPES.agitator_t.getStats(t.level, bLv);
+            boost += (st.enemySpeedBoost || 0.05);
+          }
+        }
+      }
+      return 1 + boost;
+    }
+
+    function spawnEnemyUnit(targetList, maxHp, speed, reward, extra = {}) {
+      const unit = {
+        x: 0.1,
+        hp: maxHp,
+        maxHp,
+        speed,
+        reward,
+        burnDps: 0,
+        freezeTimer: 0,
+        ...extra
+      };
+      // 敵は消えずに相手陣へ還元され続け、無限にポンポン増える！
+      targetList.push(unit);
+    }
+
+    // 自陣で倒した敵を相手陣（相手レーン）へ還元＆相手が倒した敵も自陣へ還元
+    function sendDefeatedEnemyToOppositeLane(fromSide, defeatedEnemy) {
+      if (!defeatedEnemy) return;
+      const sendHp = Math.max(25, Math.round((defeatedEnemy.maxHp || 60) * 0.95));
+      const sendSpeed = Math.min(2.0, (defeatedEnemy.speed || 1.0) * 1.03);
+      const ex = Math.min(11.5, Math.max(0.5, defeatedEnemy.x || 1.0));
+      if (fromSide === 'player') {
+        spawnEnemyUnit(state.opponent.enemies, sendHp, sendSpeed, 10, { isSent: true });
+        state.effects.push({ type: 'beam', x1: ex, y1: PLAYER_LANE_ROW + 0.5, x2: 0.4, y2: OPP_LANE_ROW + 0.5, color: '#c084fc', life: 0.35, maxLife: 0.35 });
+        state.effects.push({ type: 'shockwave', x: 0.4, y: OPP_LANE_ROW + 0.5, color: '#a855f7', maxRad: 1.1, life: 0.35, maxLife: 0.35 });
+      } else {
+        spawnEnemyUnit(state.enemies, sendHp, sendSpeed, 10, { isSent: true });
+        state.effects.push({ type: 'beam', x1: ex, y1: OPP_LANE_ROW + 0.5, x2: 0.4, y2: PLAYER_LANE_ROW + 0.5, color: '#fb7185', life: 0.35, maxLife: 0.35 });
+        state.effects.push({ type: 'shockwave', x: 0.4, y: PLAYER_LANE_ROW + 0.5, color: '#f43f5e', maxRad: 1.1, life: 0.35, maxLife: 0.35 });
+      }
+    }
+
+    function cloneTowerToEmptyPlayerCell(sourceTower) {
+      const empties = [];
+      for (let r = PLAYER_GRID_START; r < PLAYER_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!state.grid[r][c]) empties.push({ r, c });
+        }
+      }
+      if (empties.length === 0) return false;
+      const pos = empties[Math.floor(Math.random() * empties.length)];
+      const cloned = createPlacedTower(sourceTower.type, 1);
+      state.grid[pos.r][pos.c] = cloned;
+      state.effects.push({ type: 'shockwave', x: pos.c + 0.5, y: pos.r + 0.5, color: '#34d399', maxRad: 1.2, life: 0.45, maxLife: 0.45 });
+      return true;
+    }
+
+    // 指定マス(r, c)の近くにLv.1のタワーを1体召喚する（ミダス王30回攻撃効果など）
+    function summonTowerNearCell(grid, startR, endR, originR, originC, typeId, level = 1) {
+      const nearEmpties = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = originR + dr, nc = originC + dc;
+          if (nr >= startR && nr < endR && nc >= 0 && nc < COLS && !grid[nr][nc]) {
+            nearEmpties.push({ r: nr, c: nc });
+          }
+        }
+      }
+      let target = nearEmpties.length > 0 ? nearEmpties[Math.floor(Math.random() * nearEmpties.length)] : null;
+      if (!target) {
+        const allEmpties = [];
+        for (let r = startR; r < endR; r++) {
+          for (let c = 0; c < COLS; c++) if (!grid[r][c]) allEmpties.push({ r, c });
+        }
+        if (allEmpties.length > 0) target = allEmpties[Math.floor(Math.random() * allEmpties.length)];
+      }
+      if (!target) return false;
+      const created = createPlacedTower(typeId, level);
+      grid[target.r][target.c] = created;
+      state.effects.push({ type: 'shockwave', x: target.c + 0.5, y: target.r + 0.5, color: '#fbbf24', maxRad: 1.1, life: 0.4, maxLife: 0.4 });
+      return true;
+    }
+
+    function notifyEnemyKilledByOpponentTower(r, c) {
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= OPP_GRID_START && nr < OPP_GRID_END && nc >= 0 && nc < COLS) {
+          const adj = state.opponent.grid[nr][nc];
+          if (adj && adj.picklocked && adj.lockRemaining > 0) {
+            adj.lockRemaining--;
+            if (adj.lockRemaining <= 0) {
+              adj.picklocked = false;
+              adj.lockRemaining = 0;
+            }
+          }
+        }
+      }
+    }
+
+    function applyLockToOpponentTower(lockIcon, remainingKills, autoTimer = 0) {
+      const candidates = [];
+      for (let r = OPP_GRID_START; r < OPP_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const ot = state.opponent.grid[r][c];
+          if (ot && ot.type !== 'garbage' && !ot.picklocked) candidates.push({ r, c, t: ot });
+        }
+      }
+      if (candidates.length === 0) return;
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      if (consumeShieldIfPresent(picked.t, picked.c, picked.r)) return;
+      picked.t.picklocked = true;
+      picked.t.lockIcon = lockIcon;
+      picked.t.lockRemaining = Math.max(1, Math.round(remainingKills));
+      picked.t.lockAutoTimer = autoTimer;
+    }
+
+    // ボス固有スキル実行（WAVE 20以降は超強化版！）
+    const BOSS_PROFILES = [
+      { id: 'ikasama',   name: 'イカ様',         cd: 5.0 },
+      { id: 'zeikinman', name: 'ゼイキンマン',   cd: 5.5 },
+      { id: 'shuffle',   name: 'シャッフル仮面', cd: 6.0 },
+      { id: 'perapera',  name: 'ペラペーラ',     cd: 5.5 },
+      { id: 'gomibako',  name: 'ゴミ箱',         cd: 5.0 },
+      { id: 'kusari',    name: '鎖野郎',         cd: 3.0 }
+    ];
+
+    function executeBossSkill(boss, side) {
+      const isPlayerLane = side === 'player';
+      const targetGrid = isPlayerLane ? state.grid : state.opponent.grid;
+      const startR = isPlayerLane ? PLAYER_GRID_START : OPP_GRID_START;
+      const endR   = isPlayerLane ? PLAYER_GRID_END   : OPP_GRID_END;
+      const isPowered = state.wave >= 20;
+
+      const getValidTowers = () => {
+        const list = [];
+        for (let r = startR; r < endR; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const t = targetGrid[r][c];
+            if (t && t.type !== 'garbage') list.push({ r, c, t });
+          }
+        }
+        return list;
+      };
+
+      switch (boss.bossId) {
+        case 'ikasama': {
+          // イカ様：1台（WAVE20以降は2台同時）を操り状態にする
+          const count = isPowered ? 2 : 1;
+          const list = getValidTowers().sort(() => Math.random() - 0.5).slice(0, count);
+          for (const item of list) {
+            if (consumeShieldIfPresent(item.t, item.c, item.r)) continue;
+            item.t.riggedTimer = 6.0;
+          }
+          if (isPlayerLane && list.length > 0) showToast(`🃏 イカ様がタワー${list.length}台を操った！`, 'bg-purple-800 text-white font-bold');
+          break;
+        }
+        case 'zeikinman': {
+          // ゼイキンマン：所持GDの25%（WAVE20以降は50%）を徴収
+          const rate = isPowered ? 0.50 : 0.25;
+          if (isPlayerLane) {
+            const tax = Math.floor(state.gd * rate);
+            state.gd -= tax;
+            showToast(`💰 ゼイキンマンに所持GDの${Math.round(rate * 100)}%（-${tax} GD）を徴収された！`, 'bg-amber-800 text-white font-bold');
+          } else {
+            state.opponent.gd -= Math.floor(state.opponent.gd * rate);
+          }
+          break;
+        }
+        case 'shuffle': {
+          // シャッフル仮面：一部（WAVE20以降は全部のタワー）をシャッフル
+          const coords = [];
+          const objs = [];
+          for (let r = startR; r < endR; r++) {
+            for (let c = 0; c < COLS; c++) {
+              const t = targetGrid[r][c];
+              if (!isPowered && !t) continue;
+              if (t && t.hasShield) {
+                consumeShieldIfPresent(t, c, r);
+                continue;
+              }
+              coords.push({ r, c });
+              objs.push(t);
+            }
+          }
+          objs.sort(() => Math.random() - 0.5);
+          coords.forEach((pos, idx) => { targetGrid[pos.r][pos.c] = objs[idx]; });
+          if (isPlayerLane) showToast(`🎭 シャッフル仮面が${isPowered ? 'すべての' : '盤面の'}タワーをシャッフルした！`, 'bg-indigo-800 text-white font-bold');
+          break;
+        }
+        case 'perapera': {
+          // ペラペーラ：Lv2以上を1個（WAVE20以降は2個同時）分裂。Lv1しかいない場合はランダム合成、ペアがなければ最大HPの50%回復
+          const splitCount = isPowered ? 2 : 1;
+          const allTowers = getValidTowers();
+          const highLv = allTowers.filter(x => x.t.level >= 2).sort(() => Math.random() - 0.5);
+
+          if (highLv.length > 0) {
+            const targets = highLv.slice(0, splitCount);
+            for (const item of targets) {
+              if (consumeShieldIfPresent(item.t, item.c, item.r)) continue;
+              const newLv = Math.max(1, item.t.level - 1);
+              item.t.level = newLv;
+              const empties = [];
+              for (let r = startR; r < endR; r++) {
+                for (let c = 0; c < COLS; c++) if (!targetGrid[r][c]) empties.push({ r, c });
+              }
+              if (empties.length > 0) {
+                const sp = empties[Math.floor(Math.random() * empties.length)];
+                targetGrid[sp.r][sp.c] = createPlacedTower(item.t.type, newLv);
+              }
+            }
+            if (isPlayerLane) showToast(`📄 ペラペーラがタワーを${targets.length}個分裂させた！`, 'bg-rose-800 text-white font-bold');
+          } else {
+            // Lv.1しかいない場合：代わりに強制的にランダムでくっつける（ペアがいなければ最大HPの50%回復）
+            const lv1List = allTowers.filter(x => x.t.level === 1);
+            if (lv1List.length >= 2) {
+              lv1List.sort(() => Math.random() - 0.5);
+              const [a, b] = lv1List;
+              if (!consumeShieldIfPresent(b.t, b.c, b.r)) {
+                targetGrid[b.r][b.c] = createPlacedTower(b.t.type, 2);
+                targetGrid[a.r][a.c] = null;
+                if (isPlayerLane) showToast('📄 ペラペーラがLv.1タワー2台を強制合成した！', 'bg-sky-800 text-white font-bold');
+              }
+            } else {
+              boss.hp = Math.min(boss.maxHp, boss.hp + Math.round(boss.maxHp * 0.50));
+              if (isPlayerLane) showToast('📄 ペラペーラはペアがいないため最大HPの50%を回復した！', 'bg-rose-900 text-white font-bold');
+            }
+          }
+          break;
+        }
+        case 'gomibako': {
+          // ゴミ箱：1台（WAVE20以降は2台同時）にゴミをポイ捨て
+          const trashCount = isPowered ? 2 : 1;
+          const empties = [];
+          for (let r = startR; r < endR; r++) {
+            for (let c = 0; c < COLS; c++) if (!targetGrid[r][c]) empties.push({ r, c });
+          }
+          empties.sort(() => Math.random() - 0.5).slice(0, trashCount).forEach(pos => {
+            targetGrid[pos.r][pos.c] = { type: 'garbage', level: 1 };
+          });
+          if (isPlayerLane && empties.length > 0) showToast(`🗑️ ゴミ箱がゴミを${Math.min(trashCount, empties.length)}個ポイ捨てした！`, 'bg-slate-800 text-white font-bold');
+          break;
+        }
+        case 'kusari': {
+          // 鎖野郎：CD3秒ごとにタワー2台（WAVE20以降は5台同時！）を20秒封印
+          const sealCount = isPowered ? 5 : 2;
+          const candidates = getValidTowers().filter(x => !x.t.picklocked).sort(() => Math.random() - 0.5).slice(0, sealCount);
+          for (const item of candidates) {
+            if (consumeShieldIfPresent(item.t, item.c, item.r)) continue;
+            item.t.picklocked = true;
+            item.t.lockIcon = '⛓️';
+            item.t.lockRemaining = 999;
+            item.t.lockAutoTimer = 20.0;
+          }
+          if (isPlayerLane && candidates.length > 0) showToast(`⛓️ 鎖野郎がタワー${candidates.length}台を20秒間封印した！`, 'bg-rose-900 text-white font-bold');
+          break;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 9. 周囲＆全体バフ計算・風ゾーン減速計算
+    // =========================================================================
+    function getTowerBuffs(grid, r, c, side = 'player') {
+      const startR = side === 'player' ? PLAYER_GRID_START : OPP_GRID_START;
+      const endR   = side === 'player' ? PLAYER_GRID_END   : OPP_GRID_END;
+      let dmgMult = 1.0;
+      let speedMult = 1.0;
+      let cdReduce = 0;
+      let immune = false;
+
+      // 全体オーラ（アマテラス・ツクヨミ・イザナギ・アテナ・タワーキング）
+      for (let rr = startR; rr < endR; rr++) {
+        for (let cc = 0; cc < COLS; cc++) {
+          const t = grid[rr][cc];
+          if (!t) continue;
+          const bLv = side === 'player' ? (metaState.books[t.type]?.level || 1) : 2;
+          const st = TOWER_TYPES[t.type]?.getStats(t.level, bLv) || {};
+          if (t.type === 'amaterasu_t') { dmgMult += 0.50; speedMult += 0.35; }
+          if (t.type === 'tsukuyomi_t') { speedMult += (st.speedBonus || 0.45); }
+          if (t.type === 'izanagi_t')   { dmgMult += 0.35; cdReduce += 0.25; }
+          if (t.type === 'athena_t')    { dmgMult += (st.dmgBonus || 0.25); speedMult += (st.speedBonus || 0.18); }
+          if (t.type === 'tower_king_t'){ dmgMult += 0.45; speedMult += 0.30; }
+          // 灯台（同じ行）
+          if (t.type === 'beacon_t' && rr === r) speedMult += (st.speedBonus || 0.18);
+          // 指揮官（同じ行または列）
+          if (t.type === 'commander_t' && (rr === r || cc === c)) dmgMult += (st.dmgBonus || 0.32);
+        }
+      }
+
+      // 周囲8マス＆上下左右4マス
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr, nc = c + dc;
+          if (nr < startR || nr >= endR || nc < 0 || nc >= COLS) continue;
+          const adj = grid[nr][nc];
+          if (!adj) continue;
+          const bLv = side === 'player' ? (metaState.books[adj.type]?.level || 1) : 2;
+          const st = TOWER_TYPES[adj.type]?.getStats(adj.level, bLv) || {};
+          const isOrtho = Math.abs(dr) + Math.abs(dc) === 1;
+
+          if (adj.type === 'cheer_t') dmgMult += (st.dmgBonus || 0.15);
+          if (adj.type === 'engine')  dmgMult += (st.dmgBonus || 0.30);
+          if (adj.type === 'prism_t') { dmgMult += (st.dmgBonus || 0.28); speedMult += (st.speedBonus || 0.15); }
+          if (adj.type === 'overclock') speedMult += (st.speedBonus || 0.50);
+          if (adj.type === 'sanctuary_t') { dmgMult += (st.dmgBonus || 0.35); immune = true; }
+          if (isOrtho && adj.type === 'cable') cdReduce += (st.cdReduce || 0.25);
+          if (isOrtho && adj.type === 'amp_t') dmgMult += (st.dmgBonus || 0.24);
+        }
+      }
+
+      // カタツムリのタワーによる相手攻撃速度低下（過密効果込み）
+      const enemyGrid = side === 'player' ? state.opponent.grid : state.grid;
+      const eStart = side === 'player' ? OPP_GRID_START : PLAYER_GRID_START;
+      const eEnd   = side === 'player' ? OPP_GRID_END   : PLAYER_GRID_END;
+      let snailCount = 0;
+      let snailSlowTotal = 0;
+      for (let er = eStart; er < eEnd; er++) {
+        for (let ec = 0; ec < COLS; ec++) {
+          const et = enemyGrid[er][ec];
+          if (et && et.type === 'snail_t') {
+            snailCount++;
+            snailSlowTotal += 0.015 + (et.level - 1) * 0.004;
+          }
+        }
+      }
+      if (snailCount >= 10) snailSlowTotal += 0.10; // 過密効果
+      speedMult = Math.max(0.25, speedMult * (1 - Math.min(0.65, snailSlowTotal)));
+
+      return { dmgMult, speedMult, cdReduce, immune };
+    }
+
+    function getWindSlowFactor(grid, startR, endR, laneRow, enemyX, side = 'player') {
+      let maxSlow = 0;
+      for (let r = startR; r < endR; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = grid[r][c];
+          if (!t || (t.type !== 'wind' && t.type !== 'gale_t')) continue;
+          const dist = Math.hypot((c + 0.5) - enemyX, (r + 0.5) - (laneRow + 0.5));
+          if (dist <= 2.35) {
+            const bLv = side === 'player' ? (metaState.books[t.type]?.level || 1) : 2;
+            const st = TOWER_TYPES[t.type].getStats(t.level, bLv);
+            maxSlow = Math.max(maxSlow, st.slowPct || 0.30);
+          }
+        }
+      }
+      return 1 - maxSlow;
+    }
+
+    // =========================================================================
+    // 10. バトル開始・AI戦略ロジック・メイン更新ループ
+    // =========================================================================
+    function startBattleMatch(isOnline = false) {
+      const winRate = getWinRate();
+      let tier = AI_TIER_PRESETS[0];
+      for (const candidate of AI_TIER_PRESETS) {
+        if (winRate >= candidate.minRate) tier = candidate;
+      }
+      const chosenAiDeck = tier.decks[Math.floor(Math.random() * tier.decks.length)];
+
+      state = {
+        active: true,
+        wave: 1,
+        waveTimer: 30,
+        elapsed: 0,
+        spawnCount: 0,
+        postBossCount: 0,
+        justAfterBoss: false,
+        hp: 3,
+        gd: 100,
+        summonCount: 0,
+        grid: createEmptyGrid(),
+        enemies: [],
+        projectiles: [],
+        effects: [],
+        digestMode: 'eat', // 'eat' | 'spit'
+        frictionCharge: 0,
+        selectedInspector: null,
+        dragSource: null,
+        dragPos: null,
+        opponent: {
+          name: isOnline ? `🌐 プレイヤー#${Math.floor(1000 + Math.random() * 9000)}` : `🤖 AI (${tier.label})`,
+          deck: [...chosenAiDeck],
+          hp: 3,
+          gd: 100,
+          summonCount: 0,
+          grid: createEmptyGrid(),
+          enemies: [],
+          aiTimer: 0.8
+        }
+      };
+
+      // WAVE 1：最初に各レーン2匹ずつ出現（計4匹の打ち合いスタート！）
+      for (let i = 0; i < 2; i++) {
+        setTimeout(() => {
+          if (!state.active) return;
+          const initHp = getScaledEnemyHp();
+          spawnEnemyUnit(state.enemies, initHp, 1.0, 12);
+          spawnEnemyUnit(state.opponent.enemies, initHp, 1.0, 12);
+        }, i * 1200);
+      }
+
+      document.getElementById('screen-home').classList.add('hidden');
+      document.getElementById('screen-battle').classList.remove('hidden');
+      document.getElementById('battle-opp-name').textContent = state.opponent.name;
+      bgmEngine.start('normal');
+      resizeBattleCanvas();
+      renderBattleUI();
+    }
+
+    function updateAiStrategist(dt) {
+      const opp = state.opponent;
+      opp.aiTimer -= dt;
+      if (opp.aiTimer > 0) return;
+      opp.aiTimer = 0.75;
+
+      // 1. バッテリー発光が消耗していたら充電器で充電
+      let emitterCell = null, chargerCell = null;
+      for (let r = OPP_GRID_START; r < OPP_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = opp.grid[r][c];
+          if (t && t.type === 'battery_t') {
+            if (t.batteryRole === 'emitter' && (t.chargePct ?? 100) < 40) emitterCell = t;
+            if (t.batteryRole === 'charger') chargerCell = t;
+          }
+        }
+      }
+      if (emitterCell && chargerCell) {
+        emitterCell.chargePct = 100;
+        return;
+      }
+
+      // 1.5. コピーのタワーがあれば同レベルの主力タワーをコピー
+      for (let r = OPP_GRID_START; r < OPP_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = opp.grid[r][c];
+          if (t && t.type === 'copy_t' && !t.picklocked) {
+            const copyTargets = [];
+            for (let tr = OPP_GRID_START; tr < OPP_GRID_END; tr++) {
+              for (let tc = 0; tc < COLS; tc++) {
+                const cand = opp.grid[tr][tc];
+                if (cand && cand.type !== 'garbage' && cand.type !== 'copy_t' && cand.level === t.level && !cand.picklocked) {
+                  copyTargets.push(cand);
+                }
+              }
+            }
+            if (copyTargets.length > 0) {
+              const target = copyTargets[Math.floor(Math.random() * copyTargets.length)];
+              const copied = createPlacedTower(target.type, t.level);
+              opp.grid[r][c] = copied;
+              if (copied.type === 'aegis_shield_t') {
+                triggerAegisShieldBuff(opp.grid, OPP_GRID_START, OPP_GRID_END, copied.level * 3);
+              }
+              return;
+            }
+          }
+        }
+      }
+
+      // 2. GDがあれば戦略的マスへ召喚（風・暴風・氷結・防御は前衛Row3へ優先配置）
+      const cost = getSummonCost(opp.summonCount);
+      if (opp.gd >= cost) {
+        const chosenType = opp.deck[Math.floor(Math.random() * opp.deck.length)];
+        const def = TOWER_TYPES[chosenType];
+        const frontEmpties = [];
+        const midEmpties = [];
+        const backEmpties = [];
+        for (let r = OPP_GRID_START; r < OPP_GRID_END; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (!opp.grid[r][c]) {
+              if (r === 3) frontEmpties.push({ r, c });
+              else if (r === 1 || r === 2) midEmpties.push({ r, c });
+              else backEmpties.push({ r, c });
+            }
+          }
+        }
+
+        let targetPool = [...frontEmpties, ...midEmpties, ...backEmpties];
+        if (def && (def.genre === 'defense' || chosenType === 'wind' || chosenType === 'gale_t' || chosenType === 'freeze')) {
+          if (frontEmpties.length > 0) targetPool = frontEmpties;
+        } else if (def && def.genre === 'support') {
+          if (midEmpties.length > 0) targetPool = midEmpties;
+        }
+
+        if (targetPool.length > 0) {
+          const spot = targetPool[Math.floor(Math.random() * targetPool.length)];
+          opp.gd -= cost;
+          opp.summonCount++;
+          const placed = createPlacedTower(chosenType, 1);
+          opp.grid[spot.r][spot.c] = placed;
+          if (chosenType === 'aegis_shield_t') {
+            triggerAegisShieldBuff(opp.grid, OPP_GRID_START, OPP_GRID_END, placed.level * 3);
+          }
+          return;
+        }
+      }
+
+      // 3. 盤面が18体以上埋まったら同種・同レベルを合成LvUP
+      const map = new Map();
+      let totalUnits = 0;
+      for (let r = OPP_GRID_START; r < OPP_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = opp.grid[r][c];
+          if (!t || t.type === 'garbage' || t.picklocked) continue;
+          totalUnits++;
+          const key = `${t.type}_${t.level}`;
+          if (!map.has(key)) map.set(key, []);
+          map.get(key).push({ r, c, t });
+        }
+      }
+      if (totalUnits >= 18) {
+        for (const [, list] of map.entries()) {
+          if (list.length >= 2) {
+            const [a, b] = list;
+            let resultType = b.t.type;
+            if (resultType === 'midas_t') {
+              const otherPool = opp.deck.filter(id => id !== 'midas_t');
+              if (otherPool.length > 0) resultType = otherPool[Math.floor(Math.random() * otherPool.length)];
+            }
+            const merged = createPlacedTower(resultType, b.t.level + 1);
+            opp.grid[b.r][b.c] = merged;
+            opp.grid[a.r][a.c] = null;
+            if (merged.type === 'aegis_shield_t') {
+              triggerAegisShieldBuff(opp.grid, OPP_GRID_START, OPP_GRID_END, merged.level * 3);
+            }
+            return;
+          }
+        }
+      }
+    }
+
+    function updateBattleSimulation(dt) {
+      if (!state.active) return;
+
+      state.elapsed += dt;
+      state.waveTimer -= dt;
+
+      // 30秒ごとに次のウェーブへ進行＆ボス出現（WAVE12以降はボス戦までの間隔が2ウェーブごと）
+      const bossInterval = state.wave >= 12 ? 2 : 3;
+      if (state.waveTimer <= 0) {
+        state.wave++;
+        state.waveTimer = 30;
+        const baseHp = getScaledEnemyHp();
+        if (state.wave % bossInterval === 0) {
+          // ボスウェーブ：既存の敵をすべて吸収してHP合算！
+          bgmEngine.start('boss');
+          let absorbedPlayerHp = 0;
+          for (const e of state.enemies) absorbedPlayerHp += Math.max(0, Math.round(e.hp));
+          state.enemies = [];
+
+          let absorbedOppHp = 0;
+          for (const oe of state.opponent.enemies) absorbedOppHp += Math.max(0, Math.round(oe.hp));
+          state.opponent.enemies = [];
+
+          state.justAfterBoss = true;
+
+          const profile = BOSS_PROFILES[Math.floor(Math.random() * BOSS_PROFILES.length)];
+          const bossBase = Math.round(baseHp * 4.5);
+          const playerBossHp = bossBase + absorbedPlayerHp;
+          const oppBossHp = bossBase + absorbedOppHp;
+          spawnEnemyUnit(state.enemies, playerBossHp, 0.65, 80, {
+            isBoss: true,
+            bossId: profile.id,
+            bossName: profile.name,
+            skillTimer: profile.cd
+          });
+          spawnEnemyUnit(state.opponent.enemies, oppBossHp, 0.65, 80, {
+            isBoss: true,
+            bossId: profile.id,
+            bossName: profile.name,
+            skillTimer: profile.cd
+          });
+          state.effects.push({ type: 'shockwave', x: 1.0, y: PLAYER_LANE_ROW + 0.5, color: '#f43f5e', maxRad: 2.5, life: 0.6, maxLife: 0.6 });
+          showToast(`⚠️ WAVE ${state.wave} ボス【${profile.name}】襲来！すべての敵が吸収された！`, 'bg-rose-700 text-white border-rose-300 font-bold');
+        } else {
+          // ボスの直後は8の倍数（8匹→16匹→24匹...）、それ以外の通常ウェーブは2匹ずつ追加！
+          let spawnCountThisWave = 2;
+          if (state.justAfterBoss) {
+            state.justAfterBoss = false;
+            state.postBossCount = (state.postBossCount || 0) + 1;
+            spawnCountThisWave = 8 * state.postBossCount;
+            showToast(`🔥 ボス明けWAVE ${state.wave}！敵が ${spawnCountThisWave} 匹一気に出現！`, 'bg-amber-600 text-white border-amber-300 font-bold');
+          }
+          for (let i = 0; i < spawnCountThisWave; i++) {
+            setTimeout(() => {
+              if (!state.active) return;
+              const stepHp = getScaledEnemyHp();
+              const spd = 1.0 + state.wave * 0.03;
+              const rew = 12 + state.wave * 2;
+              spawnEnemyUnit(state.enemies, stepHp, spd, rew);
+              spawnEnemyUnit(state.opponent.enemies, stepHp, spd, rew);
+            }, i * 550);
+          }
+        }
+      }
+
+      // AI更新
+      updateAiStrategist(dt);
+
+      // 1. 自分レーン上の敵移動（Row 7・WAVE9以降150%・WAVE12以降250%）
+      const waveSpeedMult = getWaveSpeedMultiplier();
+      const playerEnemySpeedBoost = getAgitatorSpeedMultiplier('player') * waveSpeedMult;
+      for (const e of state.enemies) {
+        if (e.isBoss && e.bossId) {
+          e.skillTimer = (e.skillTimer || 3.0) - dt;
+          if (e.skillTimer <= 0) {
+            const prof = BOSS_PROFILES.find(p => p.id === e.bossId);
+            e.skillTimer = prof ? prof.cd : 5.0;
+            executeBossSkill(e, 'player');
+          }
+        }
+        if (e.burnDps > 0) {
+          e.hp -= e.burnDps * dt;
+          if (e.hp <= 0 && !e._dead) {
+            e._dead = true;
+            state.gd += e.reward || 12;
+            if (e.isBoss) { bgmEngine.start('normal'); applyBossDefeatHpThird(state.enemies, e.maxHp); }
+            sendDefeatedEnemyToOppositeLane('player', e);
+            continue;
+          }
+        }
+        if (e.freezeTimer > 0) {
+          e.freezeTimer -= dt;
+          continue;
+        }
+        const slowMult = getWindSlowFactor(state.grid, PLAYER_GRID_START, PLAYER_GRID_END, PLAYER_LANE_ROW, e.x, 'player');
+        e.x += e.speed * slowMult * playerEnemySpeedBoost * dt;
+        if (e.x >= COLS) {
+          e._escaped = true;
+          state.hp -= e.isBoss ? 2 : 1;
+        }
+      }
+      state.enemies = state.enemies.filter(e => !e._dead && !e._escaped);
+
+      // 2. 相手レーン上の敵移動（Row 4）
+      const oppEnemySpeedBoost = getAgitatorSpeedMultiplier('opponent') * waveSpeedMult;
+      for (const oe of state.opponent.enemies) {
+        if (oe.isBoss && oe.bossId) {
+          oe.skillTimer = (oe.skillTimer || 3.0) - dt;
+          if (oe.skillTimer <= 0) {
+            const prof = BOSS_PROFILES.find(p => p.id === oe.bossId);
+            oe.skillTimer = prof ? prof.cd : 5.0;
+            executeBossSkill(oe, 'opponent');
+          }
+        }
+        if (oe.freezeTimer > 0) {
+          oe.freezeTimer -= dt;
+          continue;
+        }
+        const slowMult = getWindSlowFactor(state.opponent.grid, OPP_GRID_START, OPP_GRID_END, OPP_LANE_ROW, oe.x, 'opponent');
+        oe.x += oe.speed * slowMult * oppEnemySpeedBoost * dt;
+        if (oe.x >= COLS) {
+          oe._escaped = true;
+          state.opponent.hp -= oe.isBoss ? 2 : 1;
+        }
+      }
+      state.opponent.enemies = state.opponent.enemies.filter(e => !e._dead && !e._escaped);
+
+      // 勝敗判定
+      if (state.hp <= 0 || state.opponent.hp <= 0) {
+        finishBattle(state.opponent.hp <= 0 && state.hp > 0);
+        return;
+      }
+
+      // 3. 自分陣地タワー行動（Rows 8〜11）
+      for (let r = PLAYER_GRID_START; r < PLAYER_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = state.grid[r][c];
+          if (!t || t.type === 'garbage') continue;
+
+          if (t.riggedTimer > 0) {
+            t.riggedTimer -= dt;
+            continue;
+          }
+          if (t.picklocked) {
+            if (t.lockAutoTimer > 0) {
+              t.lockAutoTimer -= dt;
+              if (t.lockAutoTimer <= 0) { t.picklocked = false; t.lockRemaining = 0; }
+            }
+            continue;
+          }
+
+          // 成長のタワー自動進化（80%の確率で別のタワーに成長する！）
+          if (t.type === 'growth_t') {
+            t.growthTimer = (t.growthTimer || 0) + dt;
+            if (t.growthTimer >= 12) {
+              t.growthTimer = 0;
+              t.level++;
+              if (Math.random() < 0.80) {
+                const otherPool = metaState.deck.filter(id => id !== 'growth_t');
+                const nextType = otherPool.length > 0
+                  ? otherPool[Math.floor(Math.random() * otherPool.length)]
+                  : Object.keys(TOWER_TYPES)[Math.floor(Math.random() * Object.keys(TOWER_TYPES).length)];
+                const transformed = createPlacedTower(nextType, t.level);
+                transformed.hasShield = t.hasShield;
+                state.grid[r][c] = transformed;
+                if (nextType === 'aegis_shield_t') {
+                  triggerAegisShieldBuff(state.grid, PLAYER_GRID_START, PLAYER_GRID_END, transformed.level * 3);
+                }
+              }
+              state.effects.push({ type: 'shockwave', x: c + 0.5, y: r + 0.5, color: '#4ade80', maxRad: 1.0, life: 0.4, maxLife: 0.4 });
+              continue;
+            }
+          }
+
+          // 落雷のタワー（神話）：10秒経つとレベルの数だけ相手タワーに稲妻を落とす（1回のみ有効・防護シールドで弾かれる）
+          if (t.type === 'lightning_strike_t' && !t.lightningFired) {
+            t.growthTimer = (t.growthTimer || 0) + dt;
+            if (t.growthTimer >= 10.0) {
+              t.lightningFired = true;
+              const oppTargets = [];
+              for (let or = OPP_GRID_START; or < OPP_GRID_END; or++) {
+                for (let oc = 0; oc < COLS; oc++) {
+                  const ot = state.opponent.grid[or][oc];
+                  if (ot && ot.type !== 'garbage') oppTargets.push({ r: or, c: oc, t: ot });
+                }
+              }
+              oppTargets.sort(() => Math.random() - 0.5).slice(0, t.level).forEach(target => {
+                state.effects.push({ type: 'beam', x1: c + 0.5, y1: r + 0.5, x2: target.c + 0.5, y2: target.r + 0.5, color: '#facc15', life: 0.45, maxLife: 0.45 });
+                if (consumeShieldIfPresent(target.t, target.c, target.r)) return;
+                if (target.t.level > 1) {
+                  target.t.level--;
+                } else {
+                  state.opponent.grid[target.r][target.c] = null;
+                }
+              });
+              showToast(`⚡ 落雷のタワーが相手タワー ${Math.min(t.level, oppTargets.length)} 体に稲妻を落とした！`, 'bg-amber-600 text-white font-bold');
+            }
+          }
+
+          // 壊爆（かいばく）のタワー：一定時間経過でデッキ内ランダム種類＆Lv1〜(3+Lv)に変身
+          if (t.type === 'kaibaku_t') {
+            const bLv = metaState.books.kaibaku_t?.level || 1;
+            const st = TOWER_TYPES.kaibaku_t.getStats(t.level, bLv);
+            const limitSec = st.transformSec || 30;
+            t.growthTimer = (t.growthTimer || 0) + dt;
+            if (t.growthTimer >= limitSec) {
+              const randType = metaState.deck[Math.floor(Math.random() * metaState.deck.length)];
+              const maxRandLv = 3 + t.level;
+              const randLv = 1 + Math.floor(Math.random() * maxRandLv);
+              const created = createPlacedTower(randType, randLv);
+              state.grid[r][c] = created;
+              if (randType === 'aegis_shield_t') {
+                triggerAegisShieldBuff(state.grid, PLAYER_GRID_START, PLAYER_GRID_END, created.level * 3);
+              }
+              state.effects.push({ type: 'shockwave', x: c + 0.5, y: r + 0.5, color: '#fb923c', maxRad: 1.4, life: 0.5, maxLife: 0.5 });
+              continue;
+            }
+          }
+
+          // バッテリー発光の時間減衰
+          if (t.type === 'battery_t' && t.batteryRole === 'emitter') {
+            const bLv = metaState.books[t.type]?.level || 1;
+            const st = TOWER_TYPES.battery_t.getStats(t.level, bLv);
+            const retention = st.chargeRetention || 1;
+            t.chargePct = Math.max(5, (t.chargePct ?? 100) - (3.2 / retention) * dt);
+          }
+
+          const buffs = getTowerBuffs(state.grid, r, c, 'player');
+          if (!buffs.immune && t.sleepTimer > 0) { t.sleepTimer -= dt; continue; }
+
+          const effectiveType = (t.type === 'mimic' && c > 0 && state.grid[r][c - 1]) ? state.grid[r][c - 1].type : t.type;
+          const def = TOWER_TYPES[effectiveType];
+          if (!def || def.cd <= 0) continue;
+
+          const bLv = metaState.books[effectiveType]?.level || 1;
+          const stats = def.getStats(t.level, bLv);
+          const effectiveCd = Math.max(0.16, (stats.cd - buffs.cdReduce) / (buffs.speedMult + (t.bonusSpeed || 0)));
+
+          t.cdTimer -= dt;
+          if (t.cdTimer > 0) continue;
+
+          // 経済・支援系（敵がいなくても発動）
+          if (effectiveType === 'goldmine') {
+            t.cdTimer = effectiveCd;
+            state.gd += stats.gdGain || 18;
+            state.effects.push({ type: 'floatText', x: c + 0.5, y: r + 0.3, text: `+${stats.gdGain || 18}G`, color: '#fde047', life: 0.7, maxLife: 0.7 });
+            continue;
+          }
+          if (effectiveType === 'spirit_spring_t') {
+            t.cdTimer = effectiveCd;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= PLAYER_GRID_START && nr < PLAYER_GRID_END && nc >= 0 && nc < COLS && state.grid[nr][nc]) {
+                  state.grid[nr][nc].cdTimer = Math.max(0, state.grid[nr][nc].cdTimer - 0.6);
+                }
+              }
+            }
+            continue;
+          }
+          if (effectiveType === 'tax_t') {
+            t.cdTimer = effectiveCd;
+            const steal = Math.min(state.opponent.gd, stats.taxGd || 20);
+            state.opponent.gd -= steal;
+            state.gd += steal;
+            continue;
+          }
+
+          // 敵ターゲット検索
+          if (state.enemies.length === 0) continue;
+          t.cdTimer = effectiveCd;
+          // 消化モード中は敵を吸収してダメージ蓄積（吸収した敵も相手陣へ還元！）
+          if (effectiveType === 'digest_t' && state.digestMode === 'eat') {
+            const victim = state.enemies.find(e => !e._dead && !e.isBoss);
+            if (victim) {
+              victim._dead = true;
+              state.gd += victim.reward || 12;
+              t.bonusDmg = (t.bonusDmg || 0) + (stats.digestGain || 150);
+              sendDefeatedEnemyToOppositeLane('player', victim);
+              state.effects.push({ type: 'shockwave', x: victim.x, y: PLAYER_LANE_ROW + 0.5, color: '#a3e635', maxRad: 0.9, life: 0.3, maxLife: 0.3 });
+            }
+            continue;
+          }
+
+          // ダメージ算出
+          let dmg = Math.round(((stats.dmg || 20) + (t.bonusDmg || 0)) * buffs.dmgMult);
+          if (effectiveType === 'mood') dmg = Math.round(dmg * (0.5 + Math.random() * 1.7));
+          if (t.type === 'battery_t') {
+            if (t.batteryRole === 'charger') continue;
+            const pct = (t.chargePct ?? 100) / 100;
+            dmg = Math.max(1, Math.round(dmg * pct));
+            const retention = stats.chargeRetention || 1;
+            t.chargePct = Math.max(5, (t.chargePct ?? 100) - (4.5 / retention));
+          }
+
+          // 特殊成長＆複製トリガー
+          if (effectiveType === 'friction') state.frictionCharge += 15 * t.level;
+          if (effectiveType === 'phoenix_t' || effectiveType === 'apollo_t') t.bonusSpeed = (t.bonusSpeed || 0) + 0.04;
+          if (effectiveType === 'bahamut_t' || effectiveType === 'susanoo_t' || effectiveType === 'chaos_t') t.bonusDmg = (t.bonusDmg || 0) + 25 * t.level;
+          if (effectiveType === 'midas_t') {
+            state.gd += stats.gdBonus || 22;
+            if (t.attackCount % 30 === 0) {
+              if (summonTowerNearCell(state.grid, PLAYER_GRID_START, PLAYER_GRID_END, r, c, 'midas_t', 1)) {
+                showToast('👑 ミダス王が30回攻撃達成！近くにLv.1のミダス王を召喚しました！', 'bg-amber-600 text-white font-bold');
+              }
+            }
+          }
+          if (effectiveType === 'genesis_t') {
+            state.gd += 30;
+            spawnEnemyUnit(state.opponent.enemies, Math.round(75 + state.elapsed * 2), 1.25, 10);
+            if (t.attackCount % 8 === 0) cloneTowerToEmptyPlayerCell({ type: metaState.deck[Math.floor(Math.random() * metaState.deck.length)] });
+          }
+          if (effectiveType === 'ouroboros_t') {
+            t.bonusDmg = (t.bonusDmg || 0) + 25 * t.level;
+            if (t.attackCount % 6 === 0 && c > 0 && state.grid[r][c - 1]) {
+              cloneTowerToEmptyPlayerCell(state.grid[r][c - 1]);
+            }
+          }
+          if (effectiveType === 'gaia_t' && t.attackCount % 9 === 0) {
+            cloneTowerToEmptyPlayerCell(t);
+          }
+          if (effectiveType === 'amaterasu_t') {
+            for (let rr = PLAYER_GRID_START; rr < PLAYER_GRID_END; rr++) {
+              for (let cc = 0; cc < COLS; cc++) {
+                if (state.grid[rr][cc]) state.grid[rr][cc].cdTimer = Math.max(0, state.grid[rr][cc].cdTimer - 0.18);
+              }
+            }
+          }
+          if (effectiveType === 'izanagi_t' && t.attackCount % 10 === 0) {
+            const allies = [];
+            for (let rr = PLAYER_GRID_START; rr < PLAYER_GRID_END; rr++) {
+              for (let cc = 0; cc < COLS; cc++) {
+                if (state.grid[rr][cc] && !(rr === r && cc === c)) allies.push(state.grid[rr][cc]);
+              }
+            }
+            if (allies.length > 0) allies[Math.floor(Math.random() * allies.length)].level++;
+          }
+          if (effectiveType === 'valkyrie_t') {
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= PLAYER_GRID_START && nr < PLAYER_GRID_END && nc >= 0 && nc < COLS && state.grid[nr][nc]) {
+                  state.grid[nr][nc].bonusDmg = (state.grid[nr][nc].bonusDmg || 0) + 6 * t.level;
+                }
+              }
+            }
+          }
+
+          // 妨害スキル発動
+          if (effectiveType === 'slime_bomb' || effectiveType === 'poison_swamp') {
+            for (const oe of state.opponent.enemies) oe.speed *= 1.15;
+            spawnEnemyUnit(state.opponent.enemies, Math.round(60 + state.elapsed * 2.5), 1.35, 10);
+            spawnEnemyUnit(state.opponent.enemies, Math.round(60 + state.elapsed * 2.5), 1.35, 10);
+          }
+          if (effectiveType === 'smoke_t') {
+            for (const oe of state.opponent.enemies) oe.speed = Math.min(2.4, oe.speed * 1.25);
+          }
+          if (effectiveType === 'magnet_t' && state.opponent.enemies.length > 0) {
+            const leadOpp = state.opponent.enemies[0];
+            leadOpp.x = Math.min(COLS - 0.3, leadOpp.x + 1.2);
+          }
+          if (effectiveType === 'curse_totem_t') {
+            const oppList = [];
+            for (let or = OPP_GRID_START; or < OPP_GRID_END; or++) {
+              for (let oc = 0; oc < COLS; oc++) {
+                const ot = state.opponent.grid[or][oc];
+                if (ot && ot.type !== 'garbage') oppList.push(ot);
+              }
+            }
+            oppList.sort(() => Math.random() - 0.5).slice(0, 2).forEach(ot => { ot.cdTimer += 0.8; });
+          }
+          if (effectiveType === 'eclipse_t') {
+            const oppList = [];
+            for (let or = OPP_GRID_START; or < OPP_GRID_END; or++) {
+              for (let oc = 0; oc < COLS; oc++) {
+                const ot = state.opponent.grid[or][oc];
+                if (ot && ot.type !== 'garbage') oppList.push(ot);
+              }
+            }
+            oppList.sort(() => Math.random() - 0.5).slice(0, 2).forEach(ot => { ot.sleepTimer = Math.max(ot.sleepTimer || 0, 2.5); });
+          }
+          if (effectiveType === 'reverse_t') {
+            for (const oe of state.opponent.enemies) {
+              oe.hp = Math.min(oe.maxHp * 1.3, oe.hp + oe.maxHp * 0.25);
+              oe.x = Math.min(COLS - 0.4, oe.x + 0.6);
+            }
+          }
+          if (effectiveType === 'reaper_t') {
+            const oppList = [];
+            for (let or = OPP_GRID_START; or < OPP_GRID_END; or++) {
+              for (let oc = 0; oc < COLS; oc++) {
+                const ot = state.opponent.grid[or][oc];
+                if (ot && ot.type !== 'garbage') oppList.push(ot);
+              }
+            }
+            if (oppList.length > 0) {
+              const victim = oppList[Math.floor(Math.random() * oppList.length)];
+              if (victim.level > 1) victim.level--;
+            }
+            spawnEnemyUnit(state.opponent.enemies, Math.round(180 + state.elapsed * 4), 0.9, 20, { isTank: true });
+          }
+          if (effectiveType === 'loki_t') {
+            const coords = [], objs = [], empties = [];
+            for (let or = OPP_GRID_START; or < OPP_GRID_END; or++) {
+              for (let oc = 0; oc < COLS; oc++) {
+                coords.push({ r: or, c: oc });
+                objs.push(state.opponent.grid[or][oc]);
+              }
+            }
+            objs.sort(() => Math.random() - 0.5);
+            coords.forEach((pos, idx) => {
+              state.opponent.grid[pos.r][pos.c] = objs[idx];
+              if (!objs[idx]) empties.push(pos);
+            });
+            empties.sort(() => Math.random() - 0.5).slice(0, 1).forEach(pos => {
+              state.opponent.grid[pos.r][pos.c] = { type: 'garbage', level: 1 };
+            });
+          }
+          if (effectiveType === 'blackout_t') {
+            applyLockToOpponentTower('⚡', t.level * 3, 3.5);
+            applyLockToOpponentTower('⚡', t.level * 3, 3.5);
+          }
+          if (effectiveType === 'fenrir_t') applyLockToOpponentTower('❄️', 999, 4.0);
+          if (effectiveType === 'pandemonium_t') {
+            applyLockToOpponentTower('⏳', t.level * 4, 6.0);
+            spawnEnemyUnit(state.opponent.enemies, Math.round(110 + state.elapsed * 3), 1.25, 14);
+          }
+          if (effectiveType === 'chaos_t' || effectiveType === 'omega_t') {
+            applyLockToOpponentTower('⏳', t.level * 3, 5.0);
+          }
+
+          // 着弾＆範囲・貫通判定
+          const leadEnemy = state.enemies.reduce((best, cur) => (cur.x > best.x ? cur : best), state.enemies[0]);
+          let hitTargets = [leadEnemy];
+          if (effectiveType === 'beam' || effectiveType === 'odin_t' || effectiveType === 'susanoo_t' || effectiveType === 'omega_t') {
+            hitTargets = [...state.enemies];
+          } else if (effectiveType === 'chain' || effectiveType === 'zeus_t') {
+            hitTargets = state.enemies.slice(0, effectiveType === 'zeus_t' ? 4 : (stats.bounces || 2));
+          } else if (effectiveType === 'bahamut_t' && t.attackCount % 5 === 0) {
+            hitTargets = [...state.enemies];
+            dmg = Math.round(dmg * 2.2);
+          }
+
+          for (const ht of hitTargets) {
+            if (!ht || ht._dead) continue;
+            let actualDmg = dmg;
+            if (effectiveType === 'chaos_t') actualDmg += Math.round(ht.hp * 0.12);
+            if (effectiveType === 'omega_t') actualDmg += Math.round(ht.hp * 0.15);
+
+            ht.hp -= actualDmg;
+            if (actualDmg >= 1) {
+              state.effects.push({ type: 'floatText', x: ht.x, y: PLAYER_LANE_ROW + 0.2, text: `-${actualDmg}`, color: def.fg || '#fff', life: 0.45, maxLife: 0.45 });
+            }
+            if (effectiveType === 'ignite') ht.burnDps = Math.max(ht.burnDps || 0, stats.burnDps || 12);
+            if (effectiveType === 'freeze' && Math.random() < 0.35) ht.freezeTimer = Math.max(ht.freezeTimer || 0, stats.freezeDur || 1.4);
+            if (effectiveType === 'fenrir_t' || effectiveType === 'gaia_t') ht.freezeTimer = Math.max(ht.freezeTimer || 0, 2.0);
+            if (effectiveType === 'chronos_t' || effectiveType === 'gaia_t') ht.x = Math.max(0.2, ht.x - 1.1);
+            if (effectiveType === 'portal_t' && Math.random() < 0.22) ht.x = 0.2;
+
+            if (ht.hp <= 0 && !ht._dead) {
+              ht._dead = true;
+              state.gd += ht.reward || 12;
+              if (ht.isBoss) { bgmEngine.start('normal'); applyBossDefeatHpThird(state.enemies, ht.maxHp); }
+              sendDefeatedEnemyToOppositeLane('player', ht);
+
+              if (effectiveType === 'zeus_t') t.bonusDmg = (t.bonusDmg || 0) + 18 * t.level;
+              if (effectiveType === 'heracles_t') t.bonusDmg = (t.bonusDmg || 0) + 35 * t.level;
+              if (effectiveType === 'tower_king_t') t.bonusDmg = (t.bonusDmg || 0) + 40 * t.level;
+              if (effectiveType === 'picklock_t') {
+                t.killCount = (t.killCount || 0) + 1;
+                if (t.killCount % 4 === 0) applyLockToOpponentTower('🔒', stats.lockMult || 20, 0);
+              }
+              if (effectiveType === 'rupture_t') {
+                for (const other of state.enemies) {
+                  if (!other._dead && Math.abs(other.x - ht.x) <= 2.2) {
+                    other.hp -= Math.round(ht.maxHp * 0.25);
+                  }
+                }
+              }
+            }
+          }
+
+          state.effects.push({
+            type: 'beam',
+            x1: c + 0.5, y1: r + 0.5,
+            x2: leadEnemy.x, y2: PLAYER_LANE_ROW + 0.5,
+            color: def.fg || '#38bdf8',
+            life: 0.14, maxLife: 0.14
+          });
+        }
+      }
+
+      // 4. 相手陣地タワー行動（Rows 0〜3）
+      for (let r = OPP_GRID_START; r < OPP_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = state.opponent.grid[r][c];
+          if (!t || t.type === 'garbage') continue;
+          if (t.sleepTimer > 0) { t.sleepTimer -= dt; continue; }
+          if (t.picklocked) {
+            if (t.lockAutoTimer > 0) {
+              t.lockAutoTimer -= dt;
+              if (t.lockAutoTimer <= 0) { t.picklocked = false; t.lockRemaining = 0; }
+            }
+            continue;
+          }
+
+          // AI側：成長・壊爆・落雷の処理
+          if (t.type === 'growth_t') {
+            t.growthTimer = (t.growthTimer || 0) + dt;
+            if (t.growthTimer >= 12) {
+              t.growthTimer = 0;
+              t.level++;
+              if (Math.random() < 0.80) {
+                const otherPool = state.opponent.deck.filter(id => id !== 'growth_t');
+                if (otherPool.length > 0) {
+                  const nextType = otherPool[Math.floor(Math.random() * otherPool.length)];
+                  const tr = createPlacedTower(nextType, t.level);
+                  tr.hasShield = t.hasShield;
+                  state.opponent.grid[r][c] = tr;
+                  if (nextType === 'aegis_shield_t') triggerAegisShieldBuff(state.opponent.grid, OPP_GRID_START, OPP_GRID_END, tr.level * 3);
+                }
+              }
+              continue;
+            }
+          }
+          if (t.type === 'kaibaku_t') {
+            t.growthTimer = (t.growthTimer || 0) + dt;
+            if (t.growthTimer >= 25) {
+              const randType = state.opponent.deck[Math.floor(Math.random() * state.opponent.deck.length)];
+              const randLv = 1 + Math.floor(Math.random() * (3 + t.level));
+              const created = createPlacedTower(randType, randLv);
+              state.opponent.grid[r][c] = created;
+              if (randType === 'aegis_shield_t') triggerAegisShieldBuff(state.opponent.grid, OPP_GRID_START, OPP_GRID_END, created.level * 3);
+              continue;
+            }
+          }
+          if (t.type === 'lightning_strike_t' && !t.lightningFired) {
+            t.growthTimer = (t.growthTimer || 0) + dt;
+            if (t.growthTimer >= 10.0) {
+              t.lightningFired = true;
+              const pTargets = [];
+              for (let pr = PLAYER_GRID_START; pr < PLAYER_GRID_END; pr++) {
+                for (let pc = 0; pc < COLS; pc++) {
+                  const pt = state.grid[pr][pc];
+                  if (pt && pt.type !== 'garbage') pTargets.push({ r: pr, c: pc, t: pt });
+                }
+              }
+              pTargets.sort(() => Math.random() - 0.5).slice(0, t.level).forEach(target => {
+                state.effects.push({ type: 'beam', x1: c + 0.5, y1: r + 0.5, x2: target.c + 0.5, y2: target.r + 0.5, color: '#facc15', life: 0.45, maxLife: 0.45 });
+                if (consumeShieldIfPresent(target.t, target.c, target.r)) return;
+                if (target.t.level > 1) target.t.level--;
+                else state.grid[target.r][target.c] = null;
+              });
+              showToast(`⚡ 相手の落雷のタワーが自陣に稲妻を落とした！`, 'bg-rose-800 text-white font-bold');
+            }
+          }
+
+          const buffs = getTowerBuffs(state.opponent.grid, r, c, 'opponent');
+          const def = TOWER_TYPES[t.type];
+          if (!def || def.cd <= 0) continue;
+
+          const stats = def.getStats(t.level, 2);
+          const effectiveCd = Math.max(0.2, (stats.cd - buffs.cdReduce) / buffs.speedMult);
+          t.cdTimer -= dt;
+          if (t.cdTimer > 0) continue;
+
+          if (t.type === 'goldmine') {
+            t.cdTimer = effectiveCd;
+            state.opponent.gd += stats.gdGain || 20;
+            continue;
+          }
+
+          if (state.opponent.enemies.length === 0) continue;
+          t.cdTimer = effectiveCd;
+          t.attackCount = (t.attackCount || 0) + 1;
+
+          if (t.type === 'midas_t') {
+            state.opponent.gd += 22;
+            if (t.attackCount % 30 === 0) summonTowerNearCell(state.opponent.grid, OPP_GRID_START, OPP_GRID_END, r, c, 'midas_t', 1);
+          }
+          if (t.type === 'phoenix_t' || t.type === 'apollo_t') t.bonusSpeed = (t.bonusSpeed || 0) + 0.04;
+          if (t.type === 'bahamut_t') t.bonusDmg = (t.bonusDmg || 0) + 25 * t.level;
+          if (t.type === 'poison_swamp') {
+            for (const pe of state.enemies) pe.speed *= 1.12;
+            spawnEnemyUnit(state.enemies, Math.round(60 + state.elapsed * 2.5), 1.35, 10);
+          }
+          if (t.type === 'blackout_t') {
+            const pList = [];
+            for (let pr = PLAYER_GRID_START; pr < PLAYER_GRID_END; pr++) {
+              for (let pc = 0; pc < COLS; pc++) {
+                const pt = state.grid[pr][pc];
+                if (pt && pt.type !== 'garbage' && !pt.picklocked) pList.push({ r: pr, c: pc, t: pt });
+              }
+            }
+            pList.sort(() => Math.random() - 0.5).slice(0, 2).forEach(item => {
+              if (consumeShieldIfPresent(item.t, item.c, item.r)) return;
+              item.t.picklocked = true;
+              item.t.lockIcon = '⚡';
+              item.t.lockRemaining = item.t.level * 3;
+              item.t.lockAutoTimer = 3.5;
+            });
+          }
+          if (t.type === 'pandemonium_t') {
+            const pList = [];
+            for (let pr = PLAYER_GRID_START; pr < PLAYER_GRID_END; pr++) {
+              for (let pc = 0; pc < COLS; pc++) {
+                const pt = state.grid[pr][pc];
+                if (pt && pt.type !== 'garbage' && !pt.picklocked) pList.push({ r: pr, c: pc, t: pt });
+              }
+            }
+            if (pList.length > 0) {
+              const item = pList[Math.floor(Math.random() * pList.length)];
+              if (!consumeShieldIfPresent(item.t, item.c, item.r)) {
+                item.t.picklocked = true;
+                item.t.lockIcon = '⏳';
+                item.t.lockRemaining = item.t.level * 4;
+                item.t.lockAutoTimer = 6.0;
+              }
+            }
+          }
+          if (t.type === 'loki_t') {
+            const coords = [], objs = [], empties = [];
+            for (let pr = PLAYER_GRID_START; pr < PLAYER_GRID_END; pr++) {
+              for (let pc = 0; pc < COLS; pc++) {
+                const pt = state.grid[pr][pc];
+                if (pt && pt.hasShield) { consumeShieldIfPresent(pt, pc, pr); continue; }
+                coords.push({ r: pr, c: pc });
+                objs.push(pt);
+              }
+            }
+            objs.sort(() => Math.random() - 0.5);
+            coords.forEach((pos, idx) => {
+              state.grid[pos.r][pos.c] = objs[idx];
+              if (!objs[idx]) empties.push(pos);
+            });
+            empties.sort(() => Math.random() - 0.5).slice(0, 1).forEach(pos => {
+              state.grid[pos.r][pos.c] = { type: 'garbage', level: 1 };
+            });
+          }
+
+          const target = state.opponent.enemies.reduce((best, cur) => (cur.x > best.x ? cur : best), state.opponent.enemies[0]);
+          const dmg = Math.round(((stats.dmg || 22) + (t.bonusDmg || 0)) * buffs.dmgMult);
+          target.hp -= dmg;
+
+          if (target.hp <= 0 && !target._dead) {
+            target._dead = true;
+            state.opponent.gd += target.reward || 12;
+            if (target.isBoss) applyBossDefeatHpThird(state.opponent.enemies, target.maxHp);
+            sendDefeatedEnemyToOppositeLane('opponent', target);
+            notifyEnemyKilledByOpponentTower(r, c);
+          }
+
+          state.effects.push({
+            type: 'beam',
+            x1: c + 0.5, y1: r + 0.5,
+            x2: target.x, y2: OPP_LANE_ROW + 0.5,
+            color: def.fg || '#fb7185',
+            life: 0.14, maxLife: 0.14
+          });
+        }
+      }
+
+      // エフェクト寿命更新
+      for (const ef of state.effects) ef.life -= dt;
+      state.effects = state.effects.filter(ef => ef.life > 0);
+    }
+
+    function finishBattle(isWin) {
+      if (!state.active) return;
+      state.active = false;
+      bgmEngine.stop();
+
+      if (isWin) {
+        metaState.wins++;
+        const coinGain = 220 + state.wave * 25;
+        const gemGain = 15 + Math.floor(state.wave / 2) * 3;
+        metaState.coins += coinGain;
+        metaState.gems += gemGain;
+        document.getElementById('result-emoji').textContent = '🏆';
+        document.getElementById('result-title').textContent = 'VICTORY!';
+        document.getElementById('result-desc').textContent = `WAVE ${state.wave} まで戦い抜き勝利しました！\n報酬: 🪙 +${coinGain} コイン ／ 💎 +${gemGain} ダイヤ`;
+      } else {
+        metaState.losses++;
+        const coinGain = 60 + state.wave * 10;
+        metaState.coins += coinGain;
+        document.getElementById('result-emoji').textContent = '💀';
+        document.getElementById('result-title').textContent = 'DEFEAT...';
+        document.getElementById('result-desc').textContent = `WAVE ${state.wave} で防衛ラインが突破されました。\n参加報酬: 🪙 +${coinGain} コイン`;
+      }
+      saveMetaState();
+      document.getElementById('modal-battle-result').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 11. バトル盤面キャンバス描画＆ドラッグ・タップ操作
+    // =========================================================================
+    const canvas = document.getElementById('battle-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeBattleCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const size = Math.max(280, Math.floor(rect.width - 12));
+      canvas.width = size;
+      canvas.height = size;
+    }
+    window.addEventListener('resize', () => {
+      if (state.active) resizeBattleCanvas();
+    });
+
+    function renderBattleCanvas() {
+      if (!state.active) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      const cell = w / COLS;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // グリッド背景描画
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          let fill = '#0f172a';
+          if (r >= OPP_GRID_START && r < OPP_GRID_END) {
+            fill = (r + c) % 2 === 0 ? '#1e1b2e' : '#171524'; // 相手陣地
+          } else if (r === OPP_LANE_ROW) {
+            fill = '#3f1d2e'; // 相手通路
+          } else if (r === BLANK_ROW_1 || r === BLANK_ROW_2) {
+            fill = '#090d16'; // 中央2列空白エリア
+          } else if (r === PLAYER_LANE_ROW) {
+            fill = '#172e4d'; // 自分通路
+          } else {
+            fill = (r + c) % 2 === 0 ? '#162238' : '#111b2e'; // 自分陣地
+          }
+          ctx.fillStyle = fill;
+          ctx.fillRect(c * cell, r * cell, cell, cell);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+          ctx.strokeRect(c * cell, r * cell, cell, cell);
+        }
+      }
+
+      // 中央空白エリアのラベル
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.font = `bold ${Math.max(10, Math.floor(cell * 0.34))}px DotGothic16, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('=== 12×12 BATTLE ARENA ===', w / 2, (BLANK_ROW_1 + 1) * cell);
+
+      // 風・暴風ゾーン可視化
+      const drawWindZones = (grid, startR, endR) => {
+        for (let r = startR; r < endR; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const t = grid[r][c];
+            if (!t || (t.type !== 'wind' && t.type !== 'gale_t')) continue;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc((c + 0.5) * cell, (r + 0.5) * cell, 2.35 * cell, 0, Math.PI * 2);
+            ctx.fillStyle = t.type === 'gale_t' ? 'rgba(16, 185, 129, 0.16)' : 'rgba(52, 211, 153, 0.11)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      };
+      drawWindZones(state.opponent.grid, OPP_GRID_START, OPP_GRID_END);
+      drawWindZones(state.grid, PLAYER_GRID_START, PLAYER_GRID_END);
+
+      // タワー描画ヘルパー
+      const drawTowerAt = (grid, r, c, isPlayer) => {
+        const t = grid[r][c];
+        if (!t) return;
+        const isDragged = isPlayer && state.dragSource && state.dragSource.r === r && state.dragSource.c === c;
+        if (isDragged) return;
+
+        const def = TOWER_TYPES[t.type];
+        const px = c * cell + 2;
+        const py = r * cell + 2;
+        const sz = cell - 4;
+
+        ctx.save();
+        ctx.fillStyle = t.type === 'garbage' ? '#475569' : (def?.bg || '#334155');
+        ctx.beginPath();
+        ctx.roundRect(px, py, sz, sz, 5);
+        ctx.fill();
+
+        const rColor = def ? (RARITY_META[def.rarity]?.color || '#94a3b8') : '#64748b';
+        ctx.strokeStyle = rColor;
+        ctx.lineWidth = def && (def.rarity === 'mythic' || def.rarity === 'legendary') ? 2.2 : 1.3;
+        ctx.stroke();
+
+        // タワー略称＆レベル
+        ctx.fillStyle = def?.fg || '#fff';
+        ctx.font = `bold ${Math.max(8, Math.floor(cell * 0.25))}px DotGothic16, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const label = t.type === 'garbage' ? 'ゴミ' : (def?.shortName || '?');
+        ctx.fillText(label.slice(0, 4), c * cell + cell / 2, r * cell + cell * 0.38);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = `bold ${Math.max(8, Math.floor(cell * 0.24))}px Inter, sans-serif`;
+        ctx.fillText(`Lv${t.level}`, c * cell + cell / 2, r * cell + cell * 0.72);
+
+        // バッテリー状態表示
+        if (t.type === 'battery_t') {
+          ctx.font = `${Math.max(9, Math.floor(cell * 0.28))}px sans-serif`;
+          ctx.fillText(t.batteryRole === 'charger' ? '🔋' : '💡', c * cell + cell * 0.8, r * cell + cell * 0.22);
+        }
+
+        // 🛡️ 防護シールド表示
+        if (t.hasShield) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.4;
+          ctx.strokeRect(px + 1, py + 1, sz - 2, sz - 2);
+          ctx.font = `${Math.max(9, Math.floor(cell * 0.28))}px sans-serif`;
+          ctx.fillText('🛡️', c * cell + cell * 0.22, r * cell + cell * 0.22);
+        }
+
+        // ロック・居眠り・イカ様操りオーバーレイ
+        if (t.picklocked) {
+          ctx.fillStyle = 'rgba(0,0,0,0.62)';
+          ctx.fillRect(px, py, sz, sz);
+          ctx.fillStyle = '#fde047';
+          ctx.font = `bold ${Math.max(9, Math.floor(cell * 0.28))}px sans-serif`;
+          ctx.fillText(`${t.lockIcon || '🔒'}${t.lockRemaining > 50 ? '' : t.lockRemaining}`, c * cell + cell / 2, r * cell + cell / 2);
+        } else if (t.riggedTimer > 0) {
+          ctx.fillStyle = 'rgba(88,28,135,0.65)';
+          ctx.fillRect(px, py, sz, sz);
+          ctx.fillStyle = '#f0abfc';
+          ctx.fillText('🃏', c * cell + cell / 2, r * cell + cell / 2);
+        } else if (t.sleepTimer > 0) {
+          ctx.fillStyle = 'rgba(15,23,42,0.65)';
+          ctx.fillRect(px, py, sz, sz);
+          ctx.fillStyle = '#93c5fd';
+          ctx.fillText('💤', c * cell + cell / 2, r * cell + cell / 2);
+        }
+        ctx.restore();
+      };
+
+      for (let r = OPP_GRID_START; r < OPP_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) drawTowerAt(state.opponent.grid, r, c, false);
+      }
+      for (let r = PLAYER_GRID_START; r < PLAYER_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) drawTowerAt(state.grid, r, c, true);
+      }
+
+      // 敵ユニット描画
+      const drawEnemyList = (list, laneRow) => {
+        for (const e of list) {
+          const ex = e.x * cell;
+          const ey = (laneRow + 0.5) * cell;
+          const rad = e.isBoss ? cell * 0.42 : cell * 0.30;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(ex, ey, rad, 0, Math.PI * 2);
+          ctx.fillStyle = e.isBoss ? '#e11d48' : (e.freezeTimer > 0 ? '#38bdf8' : (e.isSent ? '#a855f7' : '#f97316'));
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // HPバー
+          const bw = rad * 2.1;
+          const hpPct = Math.max(0, Math.min(1, e.hp / e.maxHp));
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(ex - bw / 2, ey - rad - 6, bw, 3.5);
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(ex - bw / 2, ey - rad - 6, bw * hpPct, 3.5);
+          ctx.restore();
+        }
+      };
+      drawEnemyList(state.opponent.enemies, OPP_LANE_ROW);
+      drawEnemyList(state.enemies, PLAYER_LANE_ROW);
+
+      // エフェクト描画
+      for (const ef of state.effects) {
+        const alpha = Math.max(0, ef.life / ef.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        if (ef.type === 'beam') {
+          ctx.strokeStyle = ef.color;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(ef.x1 * cell, ef.y1 * cell);
+          ctx.lineTo(ef.x2 * cell, ef.y2 * cell);
+          ctx.stroke();
+        } else if (ef.type === 'shockwave') {
+          const rad = ef.maxRad * cell * (1 - alpha * 0.5);
+          ctx.strokeStyle = ef.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(ef.x * cell, ef.y * cell, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (ef.type === 'floatText') {
+          ctx.fillStyle = ef.color;
+          ctx.font = `bold ${Math.max(10, Math.floor(cell * 0.28))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(ef.text, ef.x * cell, ef.y * cell - (1 - alpha) * 14);
+        }
+        ctx.restore();
+      }
+
+      // ドラッグ中のタワーゴースト描画
+      if (state.dragSource && state.dragPos) {
+        const dtower = state.grid[state.dragSource.r]?.[state.dragSource.c];
+        if (dtower) {
+          const def = TOWER_TYPES[dtower.type];
+          ctx.save();
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = def?.bg || '#334155';
+          ctx.beginPath();
+          ctx.roundRect(state.dragPos.x - cell / 2, state.dragPos.y - cell / 2, cell, cell, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.font = `bold ${Math.max(9, Math.floor(cell * 0.26))}px DotGothic16, monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${def?.shortName || ''} Lv${dtower.level}`, state.dragPos.x, state.dragPos.y);
+          ctx.restore();
+        }
+      }
+    }
+
+    function getCanvasCellFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = ((clientX - rect.left) / rect.width) * canvas.width;
+      const y = ((clientY - rect.top) / rect.height) * canvas.height;
+      const cell = canvas.width / COLS;
+      return {
+        x, y,
+        r: Math.floor(y / cell),
+        c: Math.floor(x / cell)
+      };
+    }
+
+    function showBattleTowerInspector(side, r, c) {
+      const grid = side === 'player' ? state.grid : state.opponent.grid;
+      const t = grid[r]?.[c];
+      const box = document.getElementById('battle-inspector');
+      if (!t || !box) return;
+      const def = TOWER_TYPES[t.type];
+      if (!def) return;
+      const bLv = side === 'player' ? (metaState.books[t.type]?.level || 1) : 2;
+      const stats = def.getStats(t.level, bLv);
+      const buffs = getTowerBuffs(grid, r, c, side);
+      const effDmg = Math.round(((stats.dmg || 0) + (t.bonusDmg || 0)) * buffs.dmgMult);
+      const roleNote = t.type === 'battery_t'
+        ? (t.batteryRole === 'charger' ? '【🔋充電器】発光タワーを重ねて充電！' : `【💡発光】残量 ${Math.round(t.chargePct ?? 100)}%`)
+        : '';
+      box.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded font-bold text-[10px] ${side === 'player' ? 'bg-sky-700 text-white' : 'bg-rose-700 text-white'}">${side === 'player' ? '自分' : '相手'}</span>
+          <span class="font-bold text-amber-300">${def.name} Lv.${t.level}</span>
+          <span class="text-rose-300 font-bold">DMG:${effDmg}</span>
+          <span class="text-emerald-300">${roleNote}</span>
+        </div>
+        <div class="text-[11px] text-slate-300 truncate max-w-md">${def.desc}</div>
+      `;
+    }
+
+    // ポインター（マウス＆タッチ）ドラッグ＆タップ操作
+    canvas.addEventListener('pointerdown', e => {
+      if (!state.active) return;
+      const pos = getCanvasCellFromEvent(e);
+      if (pos.r >= PLAYER_GRID_START && pos.r < PLAYER_GRID_END && pos.c >= 0 && pos.c < COLS && state.grid[pos.r][pos.c]) {
+        state.dragSource = { r: pos.r, c: pos.c };
+        state.dragPos = { x: pos.x, y: pos.y };
+        showBattleTowerInspector('player', pos.r, pos.c);
+      } else if (pos.r >= OPP_GRID_START && pos.r < OPP_GRID_END && pos.c >= 0 && pos.c < COLS && state.opponent.grid[pos.r][pos.c]) {
+        showBattleTowerInspector('opponent', pos.r, pos.c);
+      }
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!state.active || !state.dragSource) return;
+      const pos = getCanvasCellFromEvent(e);
+      state.dragPos = { x: pos.x, y: pos.y };
+    });
+
+    canvas.addEventListener('pointerup', e => {
+      if (!state.active || !state.dragSource) return;
+      const pos = getCanvasCellFromEvent(e);
+      const src = state.dragSource;
+      state.dragSource = null;
+      state.dragPos = null;
+
+      if (pos.r >= PLAYER_GRID_START && pos.r < PLAYER_GRID_END && pos.c >= 0 && pos.c < COLS) {
+        if (pos.r === src.r && pos.c === src.c) return;
+        const srcTower = state.grid[src.r][src.c];
+        const dstTower = state.grid[pos.r][pos.c];
+        if (!srcTower) return;
+
+        // 1. バッテリー発光 → バッテリー充電器へかざして充電！
+        if (srcTower.type === 'battery_t' && dstTower && dstTower.type === 'battery_t' && srcTower.batteryRole === 'emitter' && dstTower.batteryRole === 'charger') {
+          srcTower.chargePct = 100;
+          state.effects.push({ type: 'shockwave', x: src.c + 0.5, y: src.r + 0.5, color: '#fde047', maxRad: 1.2, life: 0.4, maxLife: 0.4 });
+          showToast('🔋 バッテリーにかざしてダメージ100%充電完了！', 'bg-amber-600 text-white border-amber-300 font-bold');
+          return;
+        }
+
+        // 1.5. コピーのタワー：同じレベルの他のタワーへドラッグして重ねると、その変身先のタワーになる！
+        if (srcTower.type === 'copy_t' && dstTower && dstTower.type !== 'garbage' && dstTower.type !== 'copy_t' && dstTower.level === srcTower.level && !srcTower.picklocked && !dstTower.picklocked) {
+          const bLv = metaState.books.copy_t?.level || 1;
+          const copied = createPlacedTower(dstTower.type, srcTower.level);
+          copied.bonusDmg = (srcTower.bonusDmg || 0) + (bLv - 1) * 15;
+          copied.hasShield = !!srcTower.hasShield;
+          state.grid[src.r][src.c] = copied;
+          if (copied.type === 'aegis_shield_t') {
+            triggerAegisShieldBuff(state.grid, PLAYER_GRID_START, PLAYER_GRID_END, copied.level * 3);
+          }
+          state.effects.push({ type: 'shockwave', x: src.c + 0.5, y: src.r + 0.5, color: '#818cf8', maxRad: 1.3, life: 0.45, maxLife: 0.45 });
+          showToast(`🪞 コピーのタワーが「${TOWER_TYPES[dstTower.type].name} Lv.${srcTower.level}」に変身しました！`, 'bg-indigo-700 text-white border-indigo-300 font-bold');
+          showBattleTowerInspector('player', src.r, src.c);
+          return;
+        }
+
+        // 2. 同じ種類＆同じレベルなら合成レベルアップ！（ミダス王同士の場合は別の種類のタワーに変化！）
+        if (dstTower && dstTower.type === srcTower.type && dstTower.level === srcTower.level && !srcTower.picklocked && !dstTower.picklocked) {
+          const nextLv = dstTower.level + 1;
+          let resultType = dstTower.type;
+          if (dstTower.type === 'midas_t') {
+            const otherPool = metaState.deck.filter(id => id !== 'midas_t');
+            resultType = otherPool.length > 0
+              ? otherPool[Math.floor(Math.random() * otherPool.length)]
+              : Object.keys(TOWER_TYPES).filter(id => id !== 'midas_t')[Math.floor(Math.random() * (Object.keys(TOWER_TYPES).length - 1))];
+          }
+          const merged = createPlacedTower(resultType, nextLv);
+          merged.bonusDmg = (srcTower.bonusDmg || 0) + (dstTower.bonusDmg || 0);
+          merged.hasShield = !!(srcTower.hasShield || dstTower.hasShield);
+          state.grid[pos.r][pos.c] = merged;
+          state.grid[src.r][src.c] = null;
+          if (dstTower.type === 'midas_t') {
+            showToast(`👑 ミダス王の黄金錬成！「${TOWER_TYPES[resultType].name} Lv.${nextLv}」に変化しました！`, 'bg-amber-600 text-white border-amber-300 font-bold');
+          }
+          if (merged.type === 'aegis_shield_t') {
+            triggerAegisShieldBuff(state.grid, PLAYER_GRID_START, PLAYER_GRID_END, merged.level * 3);
+          }
+          state.effects.push({ type: 'shockwave', x: pos.c + 0.5, y: pos.r + 0.5, color: '#38bdf8', maxRad: 1.2, life: 0.45, maxLife: 0.45 });
+          showBattleTowerInspector('player', pos.r, pos.c);
+          return;
+        }
+
+        // 3. 空きマスなら位置移動
+        if (!dstTower) {
+          state.grid[pos.r][pos.c] = srcTower;
+          state.grid[src.r][src.c] = null;
+          showBattleTowerInspector('player', pos.r, pos.c);
+        }
+      }
+    });
+
+    function renderBattleUI() {
+      if (!state.active) return;
+      document.getElementById('battle-opp-hp').textContent = Math.max(0, state.opponent.hp);
+      document.getElementById('battle-opp-gd').textContent = Math.floor(state.opponent.gd);
+      document.getElementById('battle-player-hp').textContent = Math.max(0, state.hp);
+      document.getElementById('battle-player-gd').textContent = Math.floor(state.gd);
+      document.getElementById('battle-wave-text').textContent = `WAVE ${state.wave}`;
+      document.getElementById('battle-timer-text').textContent = `次のウェーブまで ${Math.ceil(state.waveTimer)}s`;
+      document.getElementById('battle-summon-cost').textContent = `${getSummonCost(state.summonCount)} GD`;
+
+      // デッキプレビュー
+      const deckEl = document.getElementById('battle-deck-preview');
+      deckEl.innerHTML = metaState.deck.map(id => {
+        const def = TOWER_TYPES[id];
+        return `<div class="bg-slate-900 border border-slate-700 rounded-lg p-1 flex flex-col items-center" title="${def?.name || ''}">
+          ${getTowerSvgHtml(id, 'w-7 h-7')}
+          <span class="text-[9px] text-slate-300 mt-0.5">${def?.shortName || ''}</span>
+        </div>`;
+      }).join('');
+
+      // 消化・摩擦ボタンはデッキ所持時のみ表示
+      const hasDigest = metaState.deck.includes('digest_t');
+      const btnDigest = document.getElementById('btn-skill-digest');
+      btnDigest.classList.toggle('hidden', !hasDigest);
+      if (hasDigest) {
+        btnDigest.textContent = state.digestMode === 'eat' ? '🍽️ 消化中(切替)' : '🔥 排出中(切替)';
+      }
+
+      const hasFriction = metaState.deck.includes('friction');
+      const btnFriction = document.getElementById('btn-skill-friction');
+      btnFriction.classList.toggle('hidden', !hasFriction);
+      if (hasFriction) {
+        btnFriction.textContent = `⚡ 摩擦放出(${Math.floor(state.frictionCharge)})`;
+      }
+    }
+
+    // =========================================================================
+    // 12. ホーム画面レンダリング＆モーダル制御
+    // =========================================================================
+    function showToast(msg, colorClass = 'bg-slate-800 text-white border-slate-600') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border text-xs shadow-xl text-center transition-opacity duration-300 ${colorClass}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2400);
+    }
+
+    function renderHome() {
+      document.getElementById('home-coins').textContent = metaState.coins;
+      document.getElementById('home-gems').textContent = metaState.gems;
+      const rate = getWinRate();
+      document.getElementById('home-record-text').textContent = `戦績: ${metaState.wins}勝 ${metaState.losses}敗 (勝率 ${rate}%)`;
+
+      let tier = AI_TIER_PRESETS[0];
+      for (const cand of AI_TIER_PRESETS) {
+        if (rate >= cand.minRate) tier = cand;
+      }
+      document.getElementById('home-tier-badge').textContent = `AI帯: ${tier.label}`;
+
+      // デッキ5枠
+      const deckContainer = document.getElementById('deck-slots-container');
+      deckContainer.innerHTML = metaState.deck.map((id, idx) => {
+        const def = TOWER_TYPES[id];
+        const bLv = metaState.books[id]?.level || 1;
+        return `
+          <div onclick="openTowerDetail('${id}')" class="cursor-pointer bg-slate-900 hover:bg-slate-800 border-2 rarity-${def.rarity} rounded-xl p-2 flex flex-col items-center gap-1 transition">
+            <div class="text-[9px] font-bold text-slate-400">枠 ${idx + 1}</div>
+            ${getTowerSvgHtml(id, 'w-10 h-10')}
+            <div class="text-[11px] font-bold text-white truncate w-full text-center">${def.shortName}</div>
+            <div class="text-[10px] font-bold text-amber-300">Lv.${bLv}</div>
+          </div>
+        `;
+      }).join('');
+
+      // 建設書一覧（コモン上 → 神話下）
+      const genreFilter = document.getElementById('filter-genre').value;
+      const rarityFilter = document.getElementById('filter-rarity').value;
+      const searchFilter = document.getElementById('filter-search').value.trim().toLowerCase();
+
+      const sortedList = Object.values(TOWER_TYPES).sort((a, b) => {
+        return RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity);
+      });
+
+      const grid = document.getElementById('tower-catalog-grid');
+      grid.innerHTML = sortedList.filter(def => {
+        if (genreFilter !== 'all' && def.genre !== genreFilter) return false;
+        if (rarityFilter !== 'all' && def.rarity !== rarityFilter) return false;
+        if (searchFilter && !def.name.toLowerCase().includes(searchFilter) && !def.shortName.toLowerCase().includes(searchFilter)) return false;
+        return true;
+      }).map(def => {
+        const book = metaState.books[def.id];
+        const unlocked = !!book;
+        const bLv = unlocked ? book.level : 1;
+        const st = def.getStats(1, bLv);
+        const inDeck = metaState.deck.includes(def.id);
+        return `
+          <div onclick="openTowerDetail('${def.id}')" class="cursor-pointer relative bg-slate-900/95 hover:bg-slate-800 border-2 rarity-${def.rarity} rounded-xl p-2.5 flex flex-col items-center gap-1 transition ${unlocked ? '' : 'opacity-45'}">
+            ${inDeck ? '<span class="absolute top-1 right-1 bg-sky-600 text-white text-[9px] font-bold px-1.5 rounded">編成中</span>' : ''}
+            ${getTowerSvgHtml(def.id, 'w-11 h-11')}
+            <div class="text-xs font-bold text-white text-center truncate w-full">${def.shortName}</div>
+            <div class="text-[10px] font-semibold" style="color:${RARITY_META[def.rarity].color}">${RARITY_META[def.rarity].label}</div>
+            <div class="text-[10px] text-amber-300 font-bold">${unlocked ? `Lv.${book.level} (${book.count}冊)` : '未解放'}</div>
+            <div class="text-[9px] text-slate-300 flex gap-2">
+              <span class="text-rose-300">DMG:${st.dmg}</span>
+              <span class="text-sky-300">CD:${st.cd > 0 ? st.cd + 's' : '常時'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    let currentDetailTowerId = null;
+    function getBookLevelUpCost(id, bLv) {
+      if (id === 'kaibaku_t') return 10 * Math.pow(2, bLv - 1);
+      const def = TOWER_TYPES[id];
+      return RARITY_META[def.rarity].lvCostBase * bLv;
+    }
+
+    function openTowerDetail(id) {
+      const def = TOWER_TYPES[id];
+      if (!def) return;
+      currentDetailTowerId = id;
+      const book = metaState.books[id];
+      const bLv = book ? book.level : 1;
+      const stats = def.getStats(1, bLv);
+      const lvCost = getBookLevelUpCost(id, bLv);
+
+      document.getElementById('detail-icon').innerHTML = getTowerSvgHtml(id, 'w-12 h-12');
+      document.getElementById('detail-rarity-badge').textContent = RARITY_META[def.rarity].label;
+      document.getElementById('detail-rarity-badge').style.color = RARITY_META[def.rarity].color;
+      document.getElementById('detail-genre-badge').textContent = GENRE_META[def.genre].label;
+      document.getElementById('detail-name').textContent = def.name;
+      document.getElementById('detail-level-text').textContent = book ? `建設書 Lv.${bLv} (所持: ${book.count}冊)` : '未解放（ボックスから獲得可能）';
+      document.getElementById('detail-dmg').textContent = stats.dmg;
+      document.getElementById('detail-cd').textContent = stats.cd > 0 ? `${stats.cd}s` : '常時発動';
+      document.getElementById('detail-desc').textContent = def.desc;
+      document.getElementById('detail-lv-bonus').textContent = `⬆️ LvUP効果: ${def.lvBonusText}`;
+
+      const btnLv = document.getElementById('btn-detail-levelup');
+      btnLv.textContent = `⬆️ レベルアップ (${lvCost}🪙)`;
+      btnLv.disabled = !book;
+      btnLv.classList.toggle('opacity-40', !book);
+
+      const btnEquip = document.getElementById('btn-detail-equip');
+      btnEquip.disabled = !book;
+      btnEquip.classList.toggle('opacity-40', !book);
+
+      document.getElementById('detail-slot-selector').classList.add('hidden');
+      document.getElementById('modal-tower-detail').classList.remove('hidden');
+    }
+
+    function equipTowerToSlot(slotIdx) {
+      if (!currentDetailTowerId || !metaState.books[currentDetailTowerId]) return;
+      const existingIdx = metaState.deck.indexOf(currentDetailTowerId);
+      if (existingIdx !== -1) {
+        // すでに編成済みなら枠同士を入れ替え
+        const temp = metaState.deck[slotIdx];
+        metaState.deck[slotIdx] = currentDetailTowerId;
+        metaState.deck[existingIdx] = temp;
+      } else {
+        metaState.deck[slotIdx] = currentDetailTowerId;
+      }
+      saveMetaState();
+      renderHome();
+      document.getElementById('modal-tower-detail').classList.add('hidden');
+      showToast(`🛡️ 枠 ${slotIdx + 1} に「${TOWER_TYPES[currentDetailTowerId].name}」をセットしました！`, 'bg-sky-700 text-white border-sky-300 font-bold');
+    }
+
+    function exchangeCurrency(dir, cost, gain) {
+      if (dir === 'coin_to_gem') {
+        if (metaState.coins < cost) return showToast('コインが足りません！', 'bg-rose-700 text-white');
+        metaState.coins -= cost;
+        metaState.gems += gain;
+      } else {
+        if (metaState.gems < cost) return showToast('ダイヤが足りません！', 'bg-rose-700 text-white');
+        metaState.gems -= cost;
+        metaState.coins += gain;
+      }
+      saveMetaState();
+      renderHome();
+      showToast('💱 両替が完了しました！', 'bg-emerald-700 text-white border-emerald-300 font-bold');
+    }
+
+    function openBoxShop() {
+      const grid = document.getElementById('box-shop-grid');
+      grid.innerHTML = BOX_DEFS.map(box => `
+        <div class="bg-slate-950/90 border border-purple-500/40 rounded-xl p-3 flex flex-col justify-between gap-2">
+          <div>
+            <div class="font-bold text-sm text-amber-300">${box.name}</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">${box.desc}</div>
+          </div>
+          <button onclick="buyAndOpenBox('${box.id}')" class="pixel-btn bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold py-2 rounded-lg">💎 ${box.gemCost} ダイヤで開封</button>
+        </div>
+      `).join('');
+      document.getElementById('modal-boxes').classList.remove('hidden');
+    }
+
+    function buyAndOpenBox(boxId) {
+      const box = BOX_DEFS.find(b => b.id === boxId);
+      if (!box) return;
+      if (metaState.gems < box.gemCost) {
+        return showToast('💎 ダイヤが足りません！両替所またはバトル勝利で獲得しよう！', 'bg-rose-700 text-white');
+      }
+      metaState.gems -= box.gemCost;
+      metaState.coins += box.bonusCoins;
+
+      const obtainedNames = [];
+      for (const p of box.pulls) {
+        const pool = Object.values(TOWER_TYPES).filter(t => t.rarity === p.r);
+        for (let i = 0; i < p.count; i++) {
+          const picked = pool[Math.floor(Math.random() * pool.length)];
+          if (!metaState.books[picked.id]) {
+            metaState.books[picked.id] = { level: 1, count: 1 };
+          } else {
+            metaState.books[picked.id].count++;
+          }
+          obtainedNames.push(picked.shortName);
+        }
+      }
+      saveMetaState();
+      renderHome();
+      showToast(`🎁 開封結果: ${obtainedNames.join('・')} ＋ ${box.bonusCoins}🪙！`, 'bg-purple-700 text-white border-purple-300 font-bold');
+    }
+
+    function openRewardsModal() {
+      const list = document.getElementById('rewards-list');
+      list.innerHTML = REWARD_MILESTONES.map(rw => {
+        const claimed = !!metaState.claimedRewards[rw.id];
+        const canClaim = !claimed && rw.check(metaState);
+        return `
+          <div class="bg-slate-950/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-amber-300">${rw.title}</div>
+              <div class="text-[11px] text-slate-400">${rw.desc}（🪙${rw.coins} / 💎${rw.gems}）</div>
+            </div>
+            <button onclick="claimReward('${rw.id}')" ${canClaim ? '' : 'disabled'} class="pixel-btn px-3 py-1.5 rounded-lg text-xs font-bold ${claimed ? 'bg-slate-800 text-slate-500' : (canClaim ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400')}">
+              ${claimed ? '受取済' : (canClaim ? '受け取る' : '未達成')}
+            </button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('modal-rewards').classList.remove('hidden');
+    }
+
+    function claimReward(rwId) {
+      const rw = REWARD_MILESTONES.find(r => r.id === rwId);
+      if (!rw || metaState.claimedRewards[rwId] || !rw.check(metaState)) return;
+      metaState.claimedRewards[rwId] = true;
+      metaState.coins += rw.coins;
+      metaState.gems += rw.gems;
+      saveMetaState();
+      renderHome();
+      openRewardsModal();
+      showToast(`🏆 報酬を受け取りました！ (+${rw.coins}🪙 / +${rw.gems}💎)`, 'bg-amber-600 text-white font-bold');
+    }
+
+    function openPresetsModal() {
+      const list = document.getElementById('presets-list');
+      list.innerHTML = AUTHOR_PRESETS.map((pr, idx) => `
+        <div class="bg-slate-950/90 border border-slate-700 rounded-xl p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">${pr.name}</span>
+            <button onclick="applyPresetDeck(${idx})" class="pixel-btn bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold px-3 py-1 rounded-lg">このセットを適用</button>
+          </div>
+          <div class="text-[11px] text-slate-400">${pr.desc}</div>
+          <div class="flex gap-1.5">
+            ${pr.deck.map(tid => `<span class="text-[10px] bg-slate-800 px-2 py-0.5 rounded border border-slate-700">${TOWER_TYPES[tid]?.shortName || tid}</span>`).join('')}
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('modal-presets').classList.remove('hidden');
+    }
+
+    function applyPresetDeck(idx) {
+      const pr = AUTHOR_PRESETS[idx];
+      if (!pr) return;
+      const missing = pr.deck.filter(id => !metaState.books[id]);
+      if (missing.length > 0) {
+        return showToast(`未解放タワー(${missing.map(id => TOWER_TYPES[id].shortName).join('・')})が含まれています！`, 'bg-rose-700 text-white');
+      }
+      metaState.deck = [...pr.deck];
+      saveMetaState();
+      renderHome();
+      document.getElementById('modal-presets').classList.add('hidden');
+      showToast(`✨「${pr.name}」をデッキにセットしました！`, 'bg-sky-700 text-white font-bold');
+    }
+
+    // =========================================================================
+    // 13. イベントリスナー登録＆アニメーションループ起動
+    // =========================================================================
+    let matchmakingInterval = null;
+    document.getElementById('btn-start-online').onclick = () => {
+      let sec = 20;
+      document.getElementById('matchmaking-countdown').textContent = sec;
+      document.getElementById('modal-matchmaking').classList.remove('hidden');
+      matchmakingInterval = setInterval(() => {
+        sec--;
+        document.getElementById('matchmaking-countdown').textContent = sec;
+        if (sec <= 0) {
+          clearInterval(matchmakingInterval);
+          document.getElementById('modal-matchmaking').classList.add('hidden');
+          showToast('対戦相手が見つからなかったため、AI対戦を開始します！', 'bg-sky-700 text-white');
+          startBattleMatch(false);
+        }
+      }, 1000);
+    };
+    document.getElementById('btn-match-now-ai').onclick = () => {
+      clearInterval(matchmakingInterval);
+      document.getElementById('modal-matchmaking').classList.add('hidden');
+      startBattleMatch(false);
+    };
+    document.getElementById('btn-cancel-matchmaking').onclick = () => {
+      clearInterval(matchmakingInterval);
+      document.getElementById('modal-matchmaking').classList.add('hidden');
+    };
+    document.getElementById('btn-start-ai').onclick = () => startBattleMatch(false);
+
+    // バトル中ボタン
+    document.getElementById('btn-summon-tower').onclick = () => {
+      if (!state.active) return;
+      const cost = getSummonCost(state.summonCount);
+      if (state.gd < cost) return showToast('GDが足りません！', 'bg-rose-700 text-white');
+
+      const empties = [];
+      for (let r = PLAYER_GRID_START; r < PLAYER_GRID_END; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!state.grid[r][c]) empties.push({ r, c });
+        }
+      }
+      if (empties.length === 0) return showToast('盤面がいっぱいです！同じタワーをドラッグで合成しよう！', 'bg-amber-700 text-white');
+
+      const spot = empties[Math.floor(Math.random() * empties.length)];
+      const chosenId = metaState.deck[Math.floor(Math.random() * metaState.deck.length)];
+      state.gd -= cost;
+      state.summonCount++;
+      const placed = createPlacedTower(chosenId, 1);
+      state.grid[spot.r][spot.c] = placed;
+      if (chosenId === 'aegis_shield_t') {
+        triggerAegisShieldBuff(state.grid, PLAYER_GRID_START, PLAYER_GRID_END, placed.level * 3);
+      }
+      state.effects.push({ type: 'shockwave', x: spot.c + 0.5, y: spot.r + 0.5, color: '#fde047', maxRad: 1.0, life: 0.35, maxLife: 0.35 });
+      renderBattleUI();
+    };
+
+    document.getElementById('btn-skill-digest').onclick = () => {
+      state.digestMode = state.digestMode === 'eat' ? 'spit' : 'eat';
+      renderBattleUI();
+    };
+
+    document.getElementById('btn-skill-friction').onclick = () => {
+      if (state.frictionCharge <= 0) return showToast('摩擦エネルギーがまだ溜まっていません！', 'bg-slate-700 text-white');
+      const blastDmg = Math.round(state.frictionCharge * 4);
+      state.frictionCharge = 0;
+      for (const e of state.enemies) {
+        e.hp -= blastDmg;
+        if (e.hp <= 0 && !e._dead) {
+          e._dead = true;
+          state.gd += e.reward || 12;
+          if (!e.isBoss) sendDefeatedEnemyToOppositeLane('player', e);
+        }
+      }
+      showToast(`⚡ 摩擦エネルギー放出！全敵に ${blastDmg} ダメージ！`, 'bg-orange-600 text-white font-bold');
+      renderBattleUI();
+    };
+
+    document.getElementById('btn-surrender').onclick = () => finishBattle(false);
+    document.getElementById('btn-result-home').onclick = () => {
+      document.getElementById('modal-battle-result').classList.add('hidden');
+      document.getElementById('screen-battle').classList.add('hidden');
+      document.getElementById('screen-home').classList.remove('hidden');
+      renderHome();
+    };
+
+    // 詳細モーダル内ボタン
+    document.getElementById('btn-detail-levelup').onclick = () => {
+      if (!currentDetailTowerId || !metaState.books[currentDetailTowerId]) return;
+      const def = TOWER_TYPES[currentDetailTowerId];
+      const book = metaState.books[currentDetailTowerId];
+      const cost = getBookLevelUpCost(currentDetailTowerId, book.level);
+      if (metaState.coins < cost) return showToast('🪙 コインが足りません！', 'bg-rose-700 text-white');
+      metaState.coins -= cost;
+      book.level++;
+      saveMetaState();
+      renderHome();
+      openTowerDetail(currentDetailTowerId);
+      showToast(`⬆️ ${def.name} が Lv.${book.level} にアップしました！`, 'bg-amber-600 text-white font-bold');
+    };
+
+    document.getElementById('btn-detail-equip').onclick = () => {
+      const selector = document.getElementById('detail-slot-selector');
+      selector.classList.remove('hidden');
+      const btns = document.getElementById('detail-slot-buttons');
+      btns.innerHTML = metaState.deck.map((tid, idx) => `
+        <button onclick="equipTowerToSlot(${idx})" class="pixel-btn bg-slate-800 hover:bg-sky-700 border border-slate-600 p-2 rounded-lg flex flex-col items-center gap-1">
+          <span class="text-[10px] font-bold text-amber-300">枠 ${idx + 1}</span>
+          <span class="text-[10px] text-white truncate w-full text-center">${TOWER_TYPES[tid]?.shortName || ''}</span>
+        </button>
+      `).join('');
+    };
+
+    // ホームメニュー・モーダル開閉
+    document.getElementById('filter-genre').addEventListener('change', renderHome);
+    document.getElementById('filter-rarity').addEventListener('change', renderHome);
+    document.getElementById('filter-search').addEventListener('input', renderHome);
+
+    document.getElementById('btn-reset-record').onclick = () => document.getElementById('modal-reset-confirm').classList.remove('hidden');
+    document.getElementById('btn-confirm-reset-yes').onclick = () => {
+      document.getElementById('modal-reset-confirm').classList.add('hidden');
+      resetBattleRecord();
+    };
+    document.getElementById('btn-confirm-reset-no').onclick = () => document.getElementById('modal-reset-confirm').classList.add('hidden');
+
+    document.getElementById('btn-close-detail').onclick = () => document.getElementById('modal-tower-detail').classList.add('hidden');
+    document.getElementById('btn-open-boxes').onclick = openBoxShop;
+    document.getElementById('btn-close-boxes').onclick = () => document.getElementById('modal-boxes').classList.add('hidden');
+    document.getElementById('btn-open-exchange').onclick = () => document.getElementById('modal-exchange').classList.remove('hidden');
+    document.getElementById('btn-close-exchange').onclick = () => document.getElementById('modal-exchange').classList.add('hidden');
+    document.getElementById('btn-open-rewards').onclick = openRewardsModal;
+    document.getElementById('btn-close-rewards').onclick = () => document.getElementById('modal-rewards').classList.add('hidden');
+    document.getElementById('btn-open-presets').onclick = openPresetsModal;
+    document.getElementById('btn-close-presets').onclick = () => document.getElementById('modal-presets').classList.add('hidden');
+
+    let lastFrameTime = performance.now();
+    function mainLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      if (state.active) {
+        updateBattleSimulation(dt);
+        renderBattleCanvas();
+        renderBattleUI();
+      }
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.onload = function () {
+      loadMetaState();
+      renderHome();
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
